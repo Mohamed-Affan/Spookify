@@ -7,9 +7,9 @@
 #include "SpriteAnimator.h"
 
 // ---- pins (change to match your wiring) ----
-constexpr uint8_t PIN_TOUCH  = 27;   // TTP223 OUT
+constexpr uint8_t PIN_TOUCH  = 33;   // TTP223 OUT (GPIO 27 is the TFT DC pin)
 constexpr uint8_t PIN_BUZZER = 25;   // piezo +
-constexpr uint8_t PIN_DHT    = 4;    // DHT11 data
+constexpr uint8_t PIN_DHT    = 26;   // DHT11 data
 constexpr uint8_t MPU_ADDR   = 0x68; // MPU-6050 on default I2C (SDA 21, SCL 22)
 
 TFT_eSPI tft;

@@ -63,21 +63,71 @@ Rotate once more to return to Clock mode.
 
 ### Wiring
 
-Pins used by the current sketch (`BuddyBot/mimikyu_buddy/mimikyu_buddy.ino`):
+All pins below are ESP32 DevKit GPIO numbers. They match the sketch (`BuddyBot/mimikyu_buddy/mimikyu_buddy.ino`) and the TFT_eSPI `User_Setup.h`.
 
-| Part | Pin | ESP32 GPIO |
-|------|-----|-----------|
-| TTP223 | OUT | 27 |
-| Buzzer | + | 25 |
-| DHT11 | DATA | 4 |
-| MPU6050 | SDA / SCL | 21 / 22 (I²C, address `0x68`) |
-| APDS-9960 | SDA / SCL | 21 / 22 (same I²C bus, address `0x39`) |
-| TFT | SCK, MOSI, CS, DC, RST, LED | set in `User_Setup.h` for TFT_eSPI |
+**TFT 1.8" (8-pin, SPI)**
+
+| TFT pin | ESP32 |
+|---------|-------|
+| VCC | 3.3V |
+| GND | GND |
+| CS | GPIO 5 |
+| RESET / RST | GPIO 14 |
+| A0 / DC | GPIO 27 |
+| SDA / MOSI | GPIO 23 |
+| SCK / SCL | GPIO 18 |
+| LED / BLK | 3.3V |
+
+**Sensors and peripherals**
+
+| Component pin | ESP32 |
+|---------------|-------|
+| APDS-9960 SDA | GPIO 21 |
+| APDS-9960 SCL | GPIO 22 |
+| APDS-9960 VCC / GND | 3.3V / GND |
+| MPU6050 SDA | GPIO 21 |
+| MPU6050 SCL | GPIO 22 |
+| MPU6050 VCC / GND | 3.3V* / GND |
+| DHT11 DATA | GPIO 26 |
+| Touch (TTP223) OUT | GPIO 33 |
+| Buzzer + | GPIO 25 |
+| Buzzer - | GND |
+
+\*Use whatever supply your MPU6050 breakout expects (many accept 3.3 V directly).
+
+**Pin map at a glance**
+
+| GPIO | Used for |
+|------|----------|
+| 5 | TFT CS |
+| 14 | TFT RST |
+| 18 | TFT SCK |
+| 21 | I²C SDA (MPU6050 + APDS-9960) |
+| 22 | I²C SCL (MPU6050 + APDS-9960) |
+| 23 | TFT MOSI |
+| 25 | Buzzer |
+| 26 | DHT11 |
+| 27 | TFT DC |
+| 33 | Touch sensor |
 
 Notes:
-- MPU6050 and APDS-9960 share the I²C bus, since they use different addresses.
-- Power the TFT backlight and sensors from 3.3 V unless your modules say otherwise.
-- Pick TFT pins that don't clash with the GPIOs above (e.g. GPIO 4).
+- MPU6050 (`0x68`) and APDS-9960 (`0x39`) share the I²C bus because their addresses differ.
+- GPIO 27 is the TFT DC pin, so it must not be used for anything else (the touch sensor is on 33 for this reason).
+- The TFT has no MISO line, so it's write-only. Keep `TFT_MISO` as `-1` in `User_Setup.h`.
+
+**`User_Setup.h` for TFT_eSPI** (1.8" ST7735 module; pick the tab variant that matches your screen):
+
+```cpp
+#define ST7735_DRIVER
+#define TFT_WIDTH  128
+#define TFT_HEIGHT 160
+#define TFT_MISO -1
+#define TFT_MOSI 23
+#define TFT_SCLK 18
+#define TFT_CS    5
+#define TFT_DC   27
+#define TFT_RST  14
+```
 
 ---
 
