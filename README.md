@@ -152,10 +152,23 @@ Spookify/
 │       ├── mimikyu_buddy.ino     # main sketch: touch, IMU, DHT, buzzer wiring
 │       ├── SpriteAnimator.h      # Mimikyu moods, animations, particles, sounds
 │       └── mimikyu_sprites.h     # sprite data
+├── images/                       # screen design references and mascot art (see below)
 ├── TFT_eSPI.zip                  # display library
 ├── LICENSE
 └── README.md
 ```
+
+### Images
+
+| File | What it is |
+|------|-----------|
+| `images/home_screen_128x160.png` | Home screen design (clock, temperature, mascot on grass). Exact TFT size, **reference only, not yet in firmware** |
+| `images/home_screen_preview_640x800.png` | Same design at 5x so it's easy to look at |
+| `images/mascot_77x96_transparent.png` | Mimikyu sprite, transparent background, real pixel size. Use this one in code |
+| `images/mascot_4x_308x384_transparent.png` | Same sprite at 4x for viewing and editing |
+| `images/mascot_transparency_preview.png` | Sprite on a checkerboard, only to show the transparency |
+
+The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 for TFT_eSPI.
 
 ---
 
