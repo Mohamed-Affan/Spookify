@@ -10,7 +10,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 
 | # | Feature | Status |
 |---|---------|--------|
-| 1 | **Clock + room temperature + humidity** (DHT11) | 🟡 Sensor read done, clock UI planned |
+| 1 | **Clock + room temperature** (DHT11) with time-of-day scenery | 🟡 Home screen v1 written (clock never synced yet, humidity not shown), **not tested on hardware** |
 | 2 | **Rotate to change mode**: Clock → Stopwatch → Desk Buddy → Clock (MPU6050) | 🟡 IMU read done, mode switching planned |
 | 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🔲 Planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🔲 Planned |
@@ -143,16 +143,51 @@ Notes:
 
 ---
 
+## Home screen v1
+
+`BuddyBot/home_screen_v1/home_screen_v1.ino` draws the home screen on the 128x160 TFT:
+
+- **Scenery by time of day.** The sky, sun/moon, stars, clouds, sea and grass change smoothly through dawn, morning, afternoon, evening, dusk, night and late night.
+- **Clock** in a big 12-hour pixel font, with **room temperature** (DHT11) at the bottom-left. Humidity and date are not on this screen by design.
+- **The mascot walks around the grass** and its mood follows the time of day:
+
+| Time | Mood | What it does |
+|------|------|--------------|
+| 05:00-11:59 | sleepy | slow walk, long pauses, *zzz* when it stops |
+| 12:00-16:59 | okish | normal walk, now and then a hop |
+| 17:00-19:59 | okish | normal walk, now and then a hop |
+| 20:00-23:59 | energetic | fast walk, lots of hops, sparkles |
+| 00:00-04:59 | full sleepy | stays put and sleeps, *zzz* |
+
+- **Touch:** tap = hop + heart. Hold for 1 s = jump to the next time of day (a demo shortcut).
+- **Serial** (115200 baud): send `T0830` to set the time to 08:30.
+- **Time source (v1):** there is no RTC or BLE sync yet. The clock starts at the time the sketch was **compiled**, then runs on `millis()`. Set `TIME_SCALE` to `60` at the top of the sketch to watch a whole day pass in 24 minutes.
+
+![Home screen at different times of day](images/home_screen_v1_times_of_day_preview.png)
+
+*The picture above is rendered on a PC by `tools/host_preview` (no hardware), not a photo of the device.*
+
+To upload: open `BuddyBot/home_screen_v1/home_screen_v1.ino` in Arduino IDE (it needs `home_assets.h` next to it), with TFT_eSPI set up as in *Software setup*.
+The older `BuddyBot/mimikyu_buddy` sketch (touch, shake and heat reactions) is separate and still works on its own.
+
+---
+
 ## Repo layout
 
 ```
 Spookify/
 ├── BuddyBot/
+│   ├── home_screen_v1/
+│   │   ├── home_screen_v1.ino    # home screen: clock, temp, scenery, walking mascot
+│   │   └── home_assets.h         # generated art (land, clouds, mascot); do not edit by hand
 │   └── mimikyu_buddy/
-│       ├── mimikyu_buddy.ino     # main sketch: touch, IMU, DHT, buzzer wiring
+│       ├── mimikyu_buddy.ino     # earlier sketch: touch, IMU, DHT, buzzer reactions
 │       ├── SpriteAnimator.h      # Mimikyu moods, animations, particles, sounds
 │       └── mimikyu_sprites.h     # sprite data
 ├── images/                       # screen design references and mascot art (see below)
+├── tools/
+│   ├── make_home_assets.py       # builds home_assets.h from a background picture + the mascot PNG
+│   └── host_preview/             # compile + render the home screen on a PC, no hardware
 ├── TFT_eSPI.zip                  # display library
 ├── LICENSE
 └── README.md
@@ -162,8 +197,9 @@ Spookify/
 
 | File | What it is |
 |------|-----------|
-| `images/home_screen_128x160.png` | Home screen design (clock, temperature, mascot on grass). Exact TFT size, **reference only, not yet in firmware** |
+| `images/home_screen_128x160.png` | Home screen design (clock, temperature, mascot on grass). Exact TFT size, the design that home screen v1 follows |
 | `images/home_screen_preview_640x800.png` | Same design at 5x so it's easy to look at |
+| `images/home_screen_v1_times_of_day_preview.png` | PC render of the v1 firmware at six times of day |
 | `images/mascot_77x96_transparent.png` | Mimikyu sprite, transparent background, real pixel size. Use this one in code |
 | `images/mascot_4x_308x384_transparent.png` | Same sprite at 4x for viewing and editing |
 | `images/mascot_transparency_preview.png` | Sprite on a checkerboard, only to show the transparency |
@@ -174,7 +210,8 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 
 ## Roadmap
 
-- [ ] Clock / temperature / humidity screen
+- [x] Home screen v1: clock, temperature, time-of-day scenery, walking mascot (needs a test on the real device)
+- [ ] Humidity on the home screen, date/day
 - [ ] Rotation-based mode switching (Clock → Stopwatch → Buddy)
 - [ ] Stopwatch
 - [ ] BLE time sync and now-playing display
