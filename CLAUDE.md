@@ -62,11 +62,10 @@ Done:
 - [x] Home screen design image (128x160) and transparent mascot PNGs added in `images/`
 - [x] Song test v1 firmware (`BuddyBot/song_testv1`): written and verified in the host preview only (compile -Wall -Wextra clean, beat-sync frames, lyrics, controls, bar range 1..19). **Not run on hardware yet**
 - [x] Music screen design image (`images/music_screen_160x128.png`) and its generator `tools/make_music_assets.py`
-- [x] Home screen v1 firmware (`BuddyBot/home_screen_v1`): time-of-day scenery, clock, temperature, walking mascot with moods, particles, touch + serial controls. Compiles and renders correctly in the host preview; **not yet run on the real ESP32** (frame rate, DHT11, touch and TFT colours are untested)
+- [x] Home screen v1 tested on the real device by the user ("v1 is perfect and it worked with the hardware", 2026-12-20)
+- [x] Home screen v1 firmware (`BuddyBot/home_screen_v1`): time-of-day scenery, clock, temperature, walking mascot with moods, particles, touch + serial controls. Renders correctly in the host preview and **confirmed working on the real ESP32 by the user** (exact fps / heap not measured)
 
 Not done:
-- [x] Home screen v1 tested on the real device: the user reported it works ("v1 is perfect and it worked with the hardware", 2026-12-20). Exact frame rate, DHT11 and heap numbers were not recorded.
-- [ ] (old item, kept for reference) Test home screen v1 on the real device: frame rate, colours (swap R/B or invert in `User_Setup.h` if wrong), DHT11 reading, touch tap/hold, free heap (frame buffer is 40 KB)
 - [ ] Home screen: real time source (BLE sync or RTC), humidity, date/day
 - [ ] Test song test v1 on the real device: frame rate (landscape 160x128, rotation 1 vs 3), colours, touch tap/double-tap/hold timing, buzzer melody volume/pitch, free heap
 - [ ] Music screen with real data: BLE now-playing (title, progress, lyrics), APDS-9960 gestures for next/back/play-pause, then fold the music screen into the main app as a mode
