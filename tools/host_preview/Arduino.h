@@ -14,6 +14,9 @@
 #ifndef PI
 #define PI 3.1415926535f
 #endif
+#define pgm_read_word(a) (*(const uint16_t*)(a))
+inline void ledcSetup(int,int,int){} inline void ledcAttachPin(int,int){}
+extern int g_tone; inline void ledcWriteTone(int,int f){ g_tone=f; }
 extern uint32_t g_ms; extern int g_touch; extern std::string g_serial_in;
 inline uint32_t millis(){return g_ms;}
 inline uint32_t micros(){return g_ms*1000u;}
