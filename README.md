@@ -217,6 +217,7 @@ Spookify/
 ├── tools/
 │   ├── make_home_assets.py       # builds home_assets.h from a background picture + the mascot PNG
 │   ├── make_music_assets.py      # draws the music screen design PNG and builds song_assets.h
+│   ├── make_focus_screen.py      # draws the Focus Mode design PNG (python3 tools/make_focus_screen.py out.png 24 59)
 │   └── host_preview/             # compile + render the home screen / song test on a PC, no hardware
 ├── TFT_eSPI.zip                  # display library
 ├── LICENSE
@@ -232,6 +233,8 @@ Spookify/
 | `images/home_screen_v1_times_of_day_preview.png` | PC render of the v1 firmware at six times of day |
 | `images/music_screen_160x128.png` | Music screen design (landscape, exact TFT size): neon city, Mimikyu with pink headphones, controls, progress, lyrics, equalizer. The design `song_testv1` follows |
 | `images/music_screen_preview_800x640.png` | Same design at 5x |
+| `images/focus_screen_160x128.png` | Focus Mode screen design (landscape, exact TFT size): orange digital clock with two digit panels (minutes, seconds). Design only, no firmware yet |
+| `images/focus_screen_preview_800x640.png` | Same design at 5x |
 | `images/mascot_77x96_transparent.png` | Mimikyu sprite, transparent background, real pixel size. Use this one in code |
 | `images/mascot_4x_308x384_transparent.png` | Same sprite at 4x for viewing and editing |
 | `images/mascot_transparency_preview.png` | Sprite on a checkerboard, only to show the transparency |

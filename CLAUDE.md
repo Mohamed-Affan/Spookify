@@ -45,6 +45,7 @@ GPIO 27 is TFT DC, so nothing else may use it. TFT MISO is unused (`-1`).
 - `images/`: design references and art (the home screen and music screen designs are implemented by the sketches; the PNGs themselves are not loaded by firmware):
   - `home_screen_128x160.png` (+ `home_screen_preview_640x800.png`, 5x): target home screen. Layout: big pixel-font "8:30" clock at y~37-72, `27C` temperature with thermometer icon bottom-left, mascot bottom-right standing on a gradient grass field, sky/clouds/sea background. Time and temperature are placeholders. Date/day and humidity were deliberately removed from this design.
   - `music_screen_160x128.png` (+ `music_screen_preview_800x640.png`, 5x): music screen design, landscape; `song_testv1` follows it. Left side has a soft dark fade (no box), pink headphones.
+  - `focus_screen_160x128.png` (+ `focus_screen_preview_800x640.png`, 5x): Focus Mode design, landscape: orange digital clock (two digit panels, MM and SS, shows `24 59` as a placeholder), button on top, small "focus" label, dark purple night background. Redrawn as original pixel art from the user's clock illustration (not a copy of it). Generator: `tools/make_focus_screen.py`. **Design only, no firmware yet.**
   - `mascot_77x96_transparent.png`: the Mimikyu sprite, RGBA, 6 colors + transparent, real pixel size. Use this for firmware. `mascot_4x_308x384_transparent.png` is 4x for viewing; `mascot_transparency_preview.png` is only a checkerboard preview.
 - `TFT_eSPI.zip`: copy of the display library; `User_Setup.h` must be configured (snippet in README).
 - `README.md`: human-facing docs.
@@ -62,6 +63,7 @@ Done:
 - [x] Home screen design image (128x160) and transparent mascot PNGs added in `images/`
 - [x] Song test v1 firmware (`BuddyBot/song_testv1`): written and verified in the host preview only (compile -Wall -Wextra clean, beat-sync frames, lyrics, controls, bar range 1..19). **Not run on hardware yet**
 - [x] Music screen design image (`images/music_screen_160x128.png`) and its generator `tools/make_music_assets.py`
+- [x] Focus Mode screen design image (`images/focus_screen_160x128.png`) + generator `tools/make_focus_screen.py` (design only)
 - [x] Home screen v1 tested on the real device by the user ("v1 is perfect and it worked with the hardware", 2026-12-20)
 - [x] Home screen v1 firmware (`BuddyBot/home_screen_v1`): time-of-day scenery, clock, temperature, walking mascot with moods, particles, touch + serial controls. Renders correctly in the host preview and **confirmed working on the real ESP32 by the user** (exact fps / heap not measured)
 
@@ -69,7 +71,7 @@ Not done:
 - [ ] Home screen: real time source (BLE sync or RTC), humidity, date/day
 - [ ] Test song test v1 on the real device: frame rate (landscape 160x128, rotation 1 vs 3), colours, touch tap/double-tap/hold timing, buzzer melody volume/pitch, free heap
 - [ ] Music screen with real data: BLE now-playing (title, progress, lyrics), APDS-9960 gestures for next/back/play-pause, then fold the music screen into the main app as a mode
-- [ ] Focus Mode screen from the user's sketch
+- [ ] Focus Mode firmware (countdown timer on the clock design, start/pause by touch, buzzer at the end); the design exists in `images/`
 - [ ] Rotation-based mode switching (Clock -> Stopwatch -> Buddy -> Clock); MPU6050 is read but only for shake / face-down so far
 - [ ] Stopwatch
 - [ ] BLE: time/date/day sync, now-playing, WhatsApp notification pop-ups
@@ -80,6 +82,7 @@ Not done:
 
 ## Change log (newest first)
 
+- 2026-12-21: Added the Focus Mode screen design `images/focus_screen_160x128.png` (+5x preview) and its generator `tools/make_focus_screen.py`, from the user's orange digital-clock reference. Landscape 160x128 like the music screen. No firmware yet. Placeholder time 24:59. README images table and repo layout updated.
 - 2026-12-20: Added song test v1 (`BuddyBot/song_testv1/`): `song_testv1.ino` + generated `song_assets.h`, the generator/design script `tools/make_music_assets.py`, `images/music_screen_160x128.png` (+5x preview). Separate from the home screen on purpose so it can be flashed alone. Mascot headphones are pink (the black version was tried and reverted at the user's request). Extended `tools/host_preview` (`driver_song.cpp`, `render.py --landscape`, ledc/pgmspace stubs). Verified only on the PC: compile with -Wall -Wextra, beat-synced frames, lyrics timeline, tap/double-tap/hold/serial controls, bar heights stay in range. Not run on hardware. README has a new "Song test v1" section; home screen v1 marked as working on hardware (user report).
 - 2026-12-20: Added home screen v1 (`BuddyBot/home_screen_v1/`): `home_screen_v1.ino` + generated `home_assets.h`, the generator `tools/make_home_assets.py`, the PC preview harness `tools/host_preview/`, and `images/home_screen_v1_times_of_day_preview.png`. README has a new "Home screen v1" section. Verified only in the host preview (compile with -Wall, frames at 8 times of day, a full-day sweep, touch hold/tap, night sparkles). Not run on hardware.
 - 2026-12-20: Added `images/` folder: home screen design (128x160 + 5x preview) and the mascot sprite as transparent PNGs (77x96, 4x, checkerboard preview). Documented in README and here. No firmware changes.
