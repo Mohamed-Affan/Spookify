@@ -28,3 +28,18 @@ mkdir -p out_song && cd out_song
 python3 ../render.py . --landscape
 ```
 The mock `ledcWriteTone` just stores the last frequency in `g_tone`; the buzzer sound itself is not tested.
+
+## spookify_main (all modes)
+```
+g++ -std=c++17 -Wall -Wextra -O1 -I. -o driver_main driver_main.cpp
+mkdir -p out_main && cd out_main
+../driver_main modes    # tilt poses clock -> music -> clock -> focus -> buddy, flat on desk, wobble
+../driver_main nompu    # MPU6050 missing, forced buddy mode
+../driver_main buddy    # tap, spam, pet, shake, hot, cool, sleepy, asleep, face-down
+../driver_main focus    # start/pause/reset, stopwatch, timer ending while on another mode
+../driver_main music    # APDS gestures + tap
+../driver_main home     # humidity + tap
+python3 ../render_main.py .   # .raw -> 3x .png (frame size is in the file name)
+```
+Extra mocks: `Wire.h` (MPU6050, driven by `g_ax/g_ay/g_az`, values must stay inside +-2 g or they wrap), `Adafruit_APDS9960.h` (`g_apds_gesture`).
+Let the first pose settle (`run(2000)`) before forcing a mode, otherwise the first stable pose switches it back.

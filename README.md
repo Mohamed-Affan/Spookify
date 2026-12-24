@@ -10,41 +10,64 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 
 | # | Feature | Status |
 |---|---------|--------|
-| 1 | **Clock + room temperature** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested); clock is not synced yet, humidity not shown |
-| 2 | **Rotate to change mode**: Clock → Stopwatch → Desk Buddy → Clock (MPU6050) | 🟡 IMU read done, mode switching planned |
+| 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
+| 2 | **Tilt to change mode** (MPU6050): upright = Clock, tilt right = Music, tilt left = Focus / Stopwatch, upside-down = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
 | 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🔲 Planned |
-| 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🔲 Planned (the music screen exists as `song_testv1`, touch-controlled for now) |
-| 5 | **Touch interaction** with the Mimikyu (TTP223) | ✅ Working |
+| 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
+| 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
 | 6 | **Rock-Paper-Scissors** against Mimikyu using hand gestures | 🔲 Stretch goal |
 
 ✅ working in the repo · 🟡 partly done · 🔲 planned
 
-### Modes
+### Modes (`BuddyBot/spookify_main`)
 
-**1. Clock mode (default)**: shows time, date, and live room temperature and humidity.
+Hold the bot in the position shown and it switches by itself (the MPU6050 must see the same pose for 0.7 s, so bumps and shakes don't switch it; lying flat does nothing). A short label with the mode name pops up at the bottom.
 
-**2. Stopwatch mode**: rotate the bot once from clock mode. Touch to start/stop and reset.
+| Bot position | Mode | Screen |
+|--------------|------|--------|
+| Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
+| Tilted 90° right | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
+| Tilted 90° left | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape |
+| Upside-down (180°) | **Desk Buddy**: big Mimikyu that talks to you | portrait |
 
-**3. Desk Buddy mode**: rotate again. Mimikyu takes over the screen and reacts to you:
+Tilt right, then back upright, then left, and so on, as you like; it always goes by the current pose.
+
+**Touch (TTP223) per mode**
+
+| Mode | Tap | Double tap | Hold |
+|------|-----|-----------|------|
+| Clock | Mimikyu hops, heart | | 1 s: jump to the next time of day (demo) |
+| Music | play / pause | back (restart, or previous song if under 3 s in) | 0.8 s: next song |
+| Focus | start / pause | switch countdown ⇄ stopwatch | 0.8 s: reset (on an already reset countdown it cycles 25 / 15 / 50 / 5 min) |
+| Desk Buddy | poke (it answers) | | > 0.6 s: petting, it purrs |
+
+**APDS-9960 (Music mode only):** swipe up = next song, swipe down = back, swipe left or right = play / pause. These can be remapped with the `GESTURE_*` macros in `common.h`, since the sensor's axes are rotated when the bot lies on its side.
+
+**Focus timer:** it keeps running when you tilt to another mode, and rings (buzzer + flashing digits) when it ends, whichever mode you are in. Tap in Focus mode stops the ringing.
+
+**Desk Buddy** says built-in lines in a speech bubble:
 
 | Input | Reaction |
 |-------|----------|
-| Short tap | Happy bounce, chirp and a floating heart |
-| Hold (> 0.6 s) | Purring while being petted |
-| Shake | Dizzy, with a rattle sound |
-| Face-down | Falls asleep, with a lullaby |
-| Room ≥ 32 °C | Overheated (clears at ≤ 30 °C) |
-| Alarm | Flashing border and alarm tune |
-| Music playing | Vibing, with floating notes |
+| Flipped upside-down | greets you |
+| Tap | "boop!" style lines, heart, chirp; tapping a lot gets it annoyed |
+| Hold | purring while being petted, thanks you afterwards |
+| Shake | dizzy, stars circle its head, rattle |
+| Room ≥ 32 °C (clears at ≤ 30 °C) | sweating, complains about the heat; says so when it cools |
+| Face-down | falls asleep, lullaby; wakes when turned back |
+| Nothing for 45 s / 90 s | sleepy, then asleep (dimmed); a touch or shake wakes it |
+| Time of day, very humid / dry room | occasional chatter |
 
-Rotate once more to return to Clock mode.
+**Serial monitor (115200, Newline):** `T0830` set time, `F30` focus length in minutes, `M0..M3` force a mode (clock, music, focus, buddy), `n` `p` `space` music next/back/play-pause, `m` mute the buzzer.
+
+**If a tilt picks the wrong mode** (axes depend on how the MPU6050 is mounted): send `o` to stream the readings, then `x` / `y` flip an axis, `s` swaps X and Y. If a landscape screen is upside-down, send `r` to swap the two landscape rotations (or change `ROT_TILT_RIGHT` / `ROT_TILT_LEFT` in `common.h`). If the MPU6050 is not found, use `M0..M3`.
 
 ### BLE and gestures (planned)
 
 - Phone connects over BLE and syncs time, date and weekday.
 - Shows the current song title and artist while music plays.
 - Shows incoming notifications (WhatsApp) as a pop-up on the screen.
-- Swipe left/right over the APDS-9960 for previous/next track, swipe up/down or wave for play/pause.
+- Swipe over the APDS-9960 for previous/next track and play/pause (works on the fake songs already, see Modes).
 - In Rock-Paper-Scissors mode, the gesture sensor reads your move and Mimikyu answers.
 
 ---
@@ -137,8 +160,9 @@ Notes:
 2. Install libraries:
    - **TFT_eSPI**: a copy is included as `TFT_eSPI.zip` in this repo. Edit its `User_Setup.h` for your 1.8" ST7735 and wiring.
    - **DHT sensor library** (Adafruit), plus *Adafruit Unified Sensor*.
-   - For the planned features: an APDS-9960 library (e.g. SparkFun or Adafruit) and the built-in ESP32 BLE library.
-3. Open `BuddyBot/mimikyu_buddy/mimikyu_buddy.ino`. The folder must also contain `SpriteAnimator.h` and `mimikyu_sprites.h`.
+   - **Adafruit APDS9960 Library** (needed by `spookify_main`).
+   - For BLE later: the built-in ESP32 BLE library.
+3. Open `BuddyBot/spookify_main/spookify_main.ino` (all modes in one sketch; the folder holds its `.h` files). The older single-purpose sketches (`home_screen_v1`, `song_testv1`, `mimikyu_buddy`) still work on their own.
 4. Select the right port, then upload.
 
 ---
@@ -203,6 +227,11 @@ Pins: touch 33, buzzer 25 (the buzzer plays a little melody; set `USE_BUZZER` to
 ```
 Spookify/
 ├── BuddyBot/
+│   ├── spookify_main/
+│   │   ├── spookify_main.ino    # ALL modes: tilt switching (MPU6050), touch, DHT11, APDS-9960 gestures, buzzer
+│   │   ├── common.h             # pins, shared globals, buzzer sequencer, font, toast
+│   │   ├── home_mode.h  music_mode.h  focus_mode.h  buddy_mode.h   # one namespace per mode
+│   │   └── *_assets.h           # generated art (home/song are copies, focus/buddy are new); do not edit by hand
 │   ├── song_testv1/
 │   │   ├── song_testv1.ino      # music screen test: beat-synced mascot, equalizer, lyrics, controls
 │   │   └── song_assets.h        # generated art (background + mascot with headphones); do not edit by hand
@@ -217,8 +246,9 @@ Spookify/
 ├── tools/
 │   ├── make_home_assets.py       # builds home_assets.h from a background picture + the mascot PNG
 │   ├── make_music_assets.py      # draws the music screen design PNG and builds song_assets.h
-│   ├── make_focus_screen.py      # draws the Focus Mode design PNG (python3 tools/make_focus_screen.py out.png 7 17 am)
-│   └── host_preview/             # compile + render the home screen / song test on a PC, no hardware
+│   ├── make_focus_screen.py      # draws the Focus Mode design PNG (python3 tools/make_focus_screen.py out.png 7 17 am); `--header` builds focus_assets.h
+│   ├── make_buddy_assets.py      # builds buddy_assets.h (77x96 mascot, indexed)
+│   └── host_preview/             # compile + render the sketches on a PC, no hardware (`driver_main` = spookify_main)
 ├── TFT_eSPI.zip                  # display library
 ├── LICENSE
 └── README.md
@@ -233,7 +263,7 @@ Spookify/
 | `images/home_screen_v1_times_of_day_preview.png` | PC render of the v1 firmware at six times of day |
 | `images/music_screen_160x128.png` | Music screen design (landscape, exact TFT size): neon city, Mimikyu with pink headphones, controls, progress, lyrics, equalizer. The design `song_testv1` follows |
 | `images/music_screen_preview_800x640.png` | Same design at 5x |
-| `images/focus_screen_160x128.png` | Focus Mode screen design (landscape, exact TFT size): an orange digital clock filling the whole screen: hour panel, minutes panel, am/pm labels with an indicator dot (as in the user's sketch). Design only, no firmware yet |
+| `images/focus_screen_160x128.png` | Focus Mode screen design (landscape, exact TFT size): an orange digital clock filling the whole screen: hour panel, minutes panel, am/pm labels with an indicator dot (as in the user's sketch). Used by Focus mode in `spookify_main` |
 | `images/focus_screen_preview_800x640.png` | Same design at 5x |
 | `images/mascot_77x96_transparent.png` | Mimikyu sprite, transparent background, real pixel size. Use this one in code |
 | `images/mascot_4x_308x384_transparent.png` | Same sprite at 4x for viewing and editing |
@@ -248,12 +278,11 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 - [x] Home screen v1: clock, temperature, time-of-day scenery, walking mascot (works on the real device)
 - [x] Song test v1: music screen with beat-synced mascot, equalizer, lyrics, touch controls (written, needs a hardware test)
 - [ ] Real now-playing data over BLE for the music screen (track, lyrics, progress) instead of the built-in song
-- [ ] Humidity on the home screen, date/day
-- [ ] Rotation-based mode switching (Clock → Stopwatch → Buddy)
-- [ ] Stopwatch
+- [x] `spookify_main`: tilt-to-switch Clock / Music / Focus(+Stopwatch) / Buddy, humidity, touch per mode, APDS-9960 swipes on fake songs, talking Desk Buddy (written, PC-simulated, **needs a hardware test**)
+- [ ] Date/day on the home screen
 - [ ] BLE time sync and now-playing display
 - [ ] WhatsApp notification pop-ups
-- [ ] APDS-9960 gesture music control
+- [ ] APDS-9960 gestures controlling the real phone player (needs BLE)
 - [ ] Rock-Paper-Scissors
 - [ ] 3D-printed enclosure
 

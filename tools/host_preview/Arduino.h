@@ -6,6 +6,7 @@
 #include <math.h>
 #include <string>
 #include <algorithm>
+using std::min; using std::max;
 #define PROGMEM
 #define pgm_read_byte(a) (*(const uint8_t*)(a))
 #define HIGH 1

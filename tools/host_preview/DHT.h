@@ -1,4 +1,5 @@
 #pragma once
 #include <Arduino.h>
 #define DHT11 11
-struct DHT{ DHT(int,int){} void begin(){} float readTemperature(){ extern float g_temp; return g_temp; } };
+extern float g_temp, g_humi;
+struct DHT{ DHT(int,int){} void begin(){} float readTemperature(){ return g_temp; } float readHumidity(){ return g_humi; } };

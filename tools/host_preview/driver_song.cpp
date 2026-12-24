@@ -1,6 +1,6 @@
 #include "Arduino.h"
 #include "TFT_eSPI.h"
-uint32_t g_ms=0; int g_touch=0; int g_tone=0; std::string g_serial_in; SerialMock Serial; uint16_t g_fb[128*160]; float g_temp=27.4f;
+uint32_t g_ms=0; int g_touch=0; int g_tone=0; std::string g_serial_in; SerialMock Serial; uint16_t g_fb[128*160]; float g_temp=27.4f, g_humi=58; int g_rot=0, g_fbW=128, g_fbH=160;
 #include "../../BuddyBot/song_testv1/song_testv1.ino"
 static void dump(const char* name){ FILE*f=fopen(name,"wb"); fwrite(g_fb,2,128*160,f); fclose(f); }
 static void run(uint32_t ms){ uint32_t end=g_ms+ms; while(g_ms<end){ g_ms++; loop(); } }
