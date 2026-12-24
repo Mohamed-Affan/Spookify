@@ -12,7 +12,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 |---|---------|--------|
 | 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
 | 2 | **Tilt to change mode** (MPU6050): upright = Clock, tilt right = Music, tilt left = Focus / Stopwatch, upside-down = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
-| 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🔲 Planned |
+| 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date + day sync written in the separate `home_ble_v1` sketch (not hardware-tested); now-playing and notifications planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
 | 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
 | 6 | **Rock-Paper-Scissors** against Mimikyu using hand gestures | 🔲 Stretch goal |
@@ -196,6 +196,18 @@ The older `BuddyBot/mimikyu_buddy` sketch (touch, shake and heat reactions) is s
 
 ---
 
+## Home screen + BLE time sync (`home_ble_v1`)
+
+A separate sketch (`BuddyBot/home_ble_v1/`) so the main sketch stays untouched. It is the v1 home screen plus Bluetooth: connect a phone and the clock shows the **real time**, with the **date and day** (`thu 24 dec`) above it. A small Bluetooth icon sits at the top right: blinking grey = waiting for a phone, blue = connected.
+
+How to sync:
+1. Flash `home_ble_v1`. The bot advertises as **Spookify**.
+2. Open `tools/ble_time_sync.html` in Chrome on Android over https (for example by enabling GitHub Pages for this repo and opening `https://<user>.github.io/Spookify/tools/ble_time_sync.html`), tap *Connect and sync*, pick Spookify. iPhone Safari has no Web Bluetooth.
+3. Or use the **nRF Connect** app: connect, open the service `5b8d0001-6e1a-4c3b-9f0e-7a1d2c3b4e5f`, write the characteristic `5b8d0002-6e1a-4c3b-9f0e-7a1d2c3b4e5f` as **text** with your local time as `YYYY-MM-DD HH:MM:SS` (e.g. `2026-12-24 14:10:05`).
+4. Or on the serial monitor: `S2026-12-24 14:10:05`.
+
+There is no RTC, so the time runs on the ESP32's own timer after the sync and is lost at power-off: sync again after each power-up (until then the clock starts at the compile time and no date is shown). If the upload says "Sketch too big", choose *Tools > Partition Scheme > Huge APP*. Not hardware-tested yet.
+
 ## Song test v1 (music screen)
 
 `BuddyBot/song_testv1/song_testv1.ino` is a **separate test sketch** for the music screen, so it can be flashed on its own without touching the home screen. It is landscape (160x128, the TFT is mounted sideways; `TFT_ROTATION` is 1, use 3 if it shows upside-down).
@@ -232,6 +244,9 @@ Spookify/
 │   │   ├── common.h             # pins, shared globals, buzzer sequencer, font, toast
 │   │   ├── home_mode.h  music_mode.h  focus_mode.h  buddy_mode.h   # one namespace per mode
 │   │   └── *_assets.h           # generated art (home/song are copies, focus/buddy are new); do not edit by hand
+│   ├── home_ble_v1/
+│   │   ├── home_ble_v1.ino      # home screen + BLE time/date sync (separate test sketch)
+│   │   └── home_assets.h        # same art as home_screen_v1
 │   ├── song_testv1/
 │   │   ├── song_testv1.ino      # music screen test: beat-synced mascot, equalizer, lyrics, controls
 │   │   └── song_assets.h        # generated art (background + mascot with headphones); do not edit by hand
@@ -247,6 +262,7 @@ Spookify/
 │   ├── make_home_assets.py       # builds home_assets.h from a background picture + the mascot PNG
 │   ├── make_music_assets.py      # draws the music screen design PNG and builds song_assets.h
 │   ├── make_focus_screen.py      # draws the Focus Mode design PNG (python3 tools/make_focus_screen.py out.png 7 17 am); `--header` builds focus_assets.h
+│   ├── ble_time_sync.html        # phone page (Web Bluetooth) that sends the phone's time to home_ble_v1
 │   ├── make_buddy_assets.py      # builds buddy_assets.h (77x96 mascot, indexed)
 │   └── host_preview/             # compile + render the sketches on a PC, no hardware (`driver_main` = spookify_main)
 ├── TFT_eSPI.zip                  # display library
@@ -280,7 +296,9 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 - [ ] Real now-playing data over BLE for the music screen (track, lyrics, progress) instead of the built-in song
 - [x] `spookify_main`: tilt-to-switch Clock / Music / Focus(+Stopwatch) / Buddy, humidity, touch per mode, APDS-9960 swipes on fake songs, talking Desk Buddy (written, PC-simulated, **needs a hardware test**)
 - [ ] Date/day on the home screen
-- [ ] BLE time sync and now-playing display
+- [x] BLE time + date sync (`home_ble_v1`, separate sketch; PC-simulated only, needs a hardware test)
+- [ ] Fold BLE time sync into `spookify_main`
+- [ ] BLE now-playing display
 - [ ] WhatsApp notification pop-ups
 - [ ] APDS-9960 gestures controlling the real phone player (needs BLE)
 - [ ] Rock-Paper-Scissors

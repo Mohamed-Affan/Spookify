@@ -43,3 +43,12 @@ python3 ../render_main.py .   # .raw -> 3x .png (frame size is in the file name)
 ```
 Extra mocks: `Wire.h` (MPU6050, driven by `g_ax/g_ay/g_az`, values must stay inside +-2 g or they wrap), `Adafruit_APDS9960.h` (`g_apds_gesture`).
 Let the first pose settle (`run(2000)`) before forcing a mode, otherwise the first stable pose switches it back.
+
+## home_ble_v1 (BLE time sync)
+```
+g++ -std=c++17 -Wall -Wextra -O1 -I. -o driver_ble driver_ble.cpp
+mkdir -p out_ble && cd out_ble
+../driver_ble sync       # before / connected / synced / +65 s / disconnected -> s*.raw (128x160 RGB565)
+../driver_ble calendar   # weekday + leap-year checks, invalid dates ignored, 7-byte format, serial S command
+```
+`BLEDevice.h` is a tiny mock: `g_ble_server.svc.ch.mockWrite("...")` is a phone write, `g_ble_server.mockConnect()/mockDisconnect()`. The real BLE library is not exercised.

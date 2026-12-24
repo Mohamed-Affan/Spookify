@@ -2,3 +2,4 @@ tools/host_preview/driver
 tools/host_preview/driver_song
 tools/host_preview/out*/
 tools/host_preview/driver_main
+tools/host_preview/driver_ble
