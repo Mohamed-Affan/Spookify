@@ -154,6 +154,12 @@ Notes:
 
 ---
 
+## PCB
+
+A 70 x 100 mm, 2-layer carrier board designed in KiCad 10 is in [`kicad/`](kicad/README.md), with pinout, 3D renders and print PDFs. It has no battery input yet (USB power only) and the sensor INT pins are not routed. DRC not checked.
+
+---
+
 ## Software setup
 
 1. Install the **ESP32 board package** in Arduino IDE (board: *ESP32 Dev Module*).
@@ -257,6 +263,7 @@ Spookify/
 │       ├── mimikyu_buddy.ino     # earlier sketch: touch, IMU, DHT, buzzer reactions
 │       ├── SpriteAnimator.h      # Mimikyu moods, animations, particles, sounds
 │       └── mimikyu_sprites.h     # sprite data
+├── kicad/                        # PCB: KiCad project, libraries, print PDFs, renders (see kicad/README.md)
 ├── images/                       # screen design references and mascot art (see below)
 ├── tools/
 │   ├── make_home_assets.py       # builds home_assets.h from a background picture + the mascot PNG

@@ -49,6 +49,7 @@ GPIO 27 is TFT DC, so nothing else may use it. TFT MISO is unused (`-1`).
   - `music_screen_160x128.png` (+ `music_screen_preview_800x640.png`, 5x): music screen design, landscape; `song_testv1` follows it. Left side has a soft dark fade (no box), pink headphones.
   - `focus_screen_160x128.png` (+ `focus_screen_preview_800x640.png`, 5x): Focus Mode design, landscape, follows the user's sketch: an orange digital clock filling the WHOLE screen (casing edge to edge, dark glass inset). Two equal orange panels: left = hour (one digit right-aligned, the other slot blank), right = minutes; pointed 7-segment digits. `am` / `pm` labels in the left margin with a dot in the left panel's top-left corner marking the active one. Placeholder `7:17 am`. Redrawn as original pixel art from the user's clock illustration. Generator: `tools/make_focus_screen.py [H M am|pm]`. Firmware: Focus mode in `spookify_main` (digits = MM:SS countdown/stopwatch, my default; the user never confirmed countdown vs clock time).
   - `mascot_77x96_transparent.png`: the Mimikyu sprite, RGBA, 6 colors + transparent, real pixel size. Use this for firmware. `mascot_4x_308x384_transparent.png` is 4x for viewing; `mascot_transparency_preview.png` is only a checkerboard preview.
+- `kicad/`: PCB (KiCad 10 project `deskbuddy`), local libs in `kicad/lib/`, print PDFs, renders. Docs in `kicad/README.md`; keep its pinout in sync with the sketch pins.
 - `TFT_eSPI.zip`: copy of the display library; `User_Setup.h` must be configured (snippet in README).
 - `README.md`: human-facing docs.
 
@@ -86,6 +87,7 @@ Not done:
 
 ## Change log (newest first)
 
+- 2026-12-25: Unpacked `deskbuddy.zip` into `kicad/` and removed the zip. Dropped `.history`, backups, lock/prl files and unused ESP32 models / 38-pin footprint. Removed a 3D model path that only worked on the designer's PC. Added `kicad/README.md`. PCB nets match the firmware pins. No DRC/ERC run, board not built. No battery input, INT pins not routed.
 - 2026-12-24: Added `BuddyBot/home_ble_v1/` (home screen + BLE time/date sync, separate from `spookify_main`), `tools/ble_time_sync.html`, host-preview `driver_ble.cpp` + `BLEDevice.h` mock. Verified on the PC only. README has a new section.
 
 - 2026-12-24: Added `BuddyBot/spookify_main/` (all modes in one sketch), `tools/make_buddy_assets.py`, `--header` mode in `tools/make_focus_screen.py`, host-preview `driver_main.cpp` / `render_main.py` / `Wire.h` / `Adafruit_APDS9960.h` mocks. Mapping from the user: upright clock, tilt right music, tilt left focus, upside-down buddy. Focus digits are a 25:00 countdown (default, my choice; user never answered), double tap = stopwatch. Old sketches untouched. PC-verified only; hardware checklist in Status. README has the new Modes section.

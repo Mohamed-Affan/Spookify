@@ -3,3 +3,7 @@ tools/host_preview/driver_song
 tools/host_preview/out*/
 tools/host_preview/driver_main
 tools/host_preview/driver_ble
+kicad/.history/
+kicad/*-backups/
+kicad/*.kicad_prl
+kicad/*.lck
