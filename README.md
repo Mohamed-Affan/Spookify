@@ -27,8 +27,8 @@ Hold the bot in the position shown and it switches by itself (the MPU6050 must s
 |--------------|------|--------|
 | Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
 | Tilted 90° right | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
-| Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | portrait (rotation 2) |
-| Fourth calibrated side (C3) | **Desk Buddy**: big Mimikyu that talks to you | landscape (rotation 1) |
+| Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape (160×128) |
+| Fourth calibrated side (C3) | **Desk Buddy**: big Mimikyu that talks to you | portrait (rotation 2) |
 
 Tilt right, return upright, then use the upside-down and fourth calibrated positions as needed, as you like; it always goes by the current pose.
 
@@ -43,7 +43,7 @@ Tilt right, return upright, then use the upside-down and fourth calibrated posit
 
 **APDS-9960 (Music mode only):** swipe up = next song, swipe down = back, swipe left or right = play / pause. These can be remapped with the `GESTURE_*` macros in `common.h`, since the sensor's axes are rotated when the bot lies on its side.
 
-**Focus timer:** it keeps running when you tilt to another mode, and rings (buzzer + flashing digits) when it ends, whichever mode you are in. Tap in Focus mode stops the ringing.
+**Focus timer:** it keeps running when you tilt to another mode and flashes when it ends. The buzzer is disabled in the current silent hardware build.
 
 **Desk Buddy** says built-in lines in a speech bubble:
 
@@ -82,7 +82,7 @@ Tilt right, return upright, then use the upside-down and fourth calibrated posit
 | DHT11 | Temperature and humidity |
 | APDS-9960 | Gesture and proximity sensing |
 | TTP223 touch sensor | Tap and pet input |
-| Passive buzzer | Sound effects and alarm |
+| Passive buzzer | Currently disabled in `spookify_main` (`USE_BUZZER 0`) |
 
 ### Wiring
 
@@ -316,3 +316,4 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 ## License
 
 See [LICENSE](LICENSE).
+\n\n**Current hardware display adjustment (2026-12-26):** Clock uses portrait rotation 2 to correct the upside-down image observed on the assembled TFT. Focus uses landscape rotation 1, matching the original `main` branch's 160×128 layout. Desk Buddy uses portrait rotation 2 so its 128×160 drawing area is not clipped. The buzzer is disabled globally. These changes are on the `chatgpt` branch; test all four modes on hardware.\n
