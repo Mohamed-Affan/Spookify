@@ -44,7 +44,7 @@ Apply the user's hardware-tested MPU6050-to-TFT mapping to the integrated Spooki
 
 ## Latest mapping change (2026-12-26)
 
-- Updated `BuddyBot/spookify_main/spookify_main.ino` on `chatgpt`: `modeFor(O_DOWN)` now selects `M_FOCUS`; `modeFor(O_LEFT)` now selects `M_BUDDY`. `rotationFor(M_FOCUS)` returns 2; Buddy uses `rotLeft` (default 1). Upright and right-side Music mappings are unchanged.
+- Updated `BuddyBot/spookify_main/spookify_main.ino` on `chatgpt`: `modeFor(O_DOWN)` now selects `M_FOCUS`; `modeFor(O_LEFT)` now selects `M_BUDDY`. `rotationFor(M_FOCUS)` uses the landscape left rotation (default 1); Buddy uses portrait rotation 2. Upright and right-side Music mappings are unchanged.
 - Commit: `4ac02bf` (firmware); README `b2ab7c4`; CLAUDE `91c82dd`.
 - This is based on the user's separate TFT test results. The integrated main sketch has not yet been compiled/uploaded/tested after this mapping change.
 - No writes to `main`.
