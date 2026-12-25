@@ -152,8 +152,8 @@ static Orient classifyPose(const ImuVec& v) {
 }
 static void imuPoll(uint32_t now) {
   static uint32_t next=0,downSince=0,candSince=0,lastShake=0,nextDbg=0;
-  static Orient cand=O_NONE; static float sx=0,sy=1,sz=0;
-  if((int32_t)(now-next)<0) return; next=now+20;
+  static Orient cand=O_NONE; static float sx=0,sy=0,sz=0;
+  if((int32_t)(now-next)<0) return;\n  next=now+20;
   float ax,ay,az; if(!readAccel(ax,ay,az)){if(gImuOk)Serial.println("MPU6050 not answering");gImuOk=false;return;}
   gImuOk=true; float mag=sqrtf(ax*ax+ay*ay+az*az);
   if(fabsf(mag-1.0f)>0.9f && now-lastShake>1000){lastShake=now;gShake=true;}
