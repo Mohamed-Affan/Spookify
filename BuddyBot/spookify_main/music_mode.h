@@ -37,14 +37,14 @@ static uint32_t flashUntil[3] = {0, 0, 0};          // button press feedback: 0 
 static uint16_t barCol[20];
 static float    barH[25], barCap[25];
 
-static uint32_t buzzOffAt = 0; static int lastStep = -1;
+static int lastStep = -1;
 
 // ---------------------------------------------------------------- controls
 static void flash(int b) { flashUntil[b] = millis() + 160; }
 static void startTrack(int i) { trackIdx = (i + NTRACKS) % NTRACKS; songMs = 0; lastStep = -1; buzzTone(0); Serial.printf("track: %s\n", TRACKS[trackIdx].name); }
 static void doNext()  { flash(2); playing = true; startTrack(trackIdx + 1); }
 static void doBack()  { flash(0); if (songMs > 3000) startTrack(trackIdx); else startTrack(trackIdx - 1); }
-static void doToggle() { flash(1); playing = !playing; if (!playing) buzzTone(0); Serial.println(playing ? "play" : "pause"); }
+static void doToggle() { flash(1); playing = !playing; Serial.println(playing ? "play" : "pause"); }
 
 static void handleTouch(uint32_t now) {
   static bool down = false, holdDone = false, pending = false; static uint32_t downAt = 0, tapAt = 0;
