@@ -13,7 +13,7 @@ This file is the handoff log for AI tools (Claude Code etc.) working on **Spooki
 ## Project summary
 
 ESP32 Dev Module + 1.8" 8-pin ST7735 TFT + MPU6050 + DHT11 + APDS-9960 + TTP223 touch + buzzer. Mascot: Mimikyu.
-Modes (tilt the bot, user's design): upright Clock, tilt right Music, upside-down Focus (+Stopwatch via double tap), fourth calibrated side (C3) Desk Buddy. BLE phone link (time, now-playing, WhatsApp notifications), APDS-9960 gesture music control, Rock-Paper-Scissors stretch goal.
+Modes (tilt the bot, user's design): upright Clock, tilt right Music, upside-down Focus (+Stopwatch via double tap), fourth calibrated side (C3) Desk Buddy. Current hardware layout: Clock portrait rotation 2, Music landscape rotation 3, Focus landscape rotation 1, Buddy portrait rotation 2; buzzer disabled. BLE phone link (time, now-playing, WhatsApp notifications), APDS-9960 gesture music control, Rock-Paper-Scissors stretch goal.
 
 ## Pin configuration (source of truth: user's wiring)
 
@@ -122,3 +122,4 @@ Not done:
 - Song test v1 lyrics are original placeholder text (max about 15 characters per line so they fit left of the mascot). Don't paste real song lyrics into the repo. The font has only a-z, 0-9, `: . -`; add glyphs to `FONT[]` before using other characters.
 - Song test v1 `drawPixel` takes native RGB565, `pushImage` of the background needs `setSwapBytes(true)` (same as home screen). Mascot position is baked into the background shadow (`SONG_MIMI_X/Y`), so if you move the mascot, regenerate the assets.
 - The song test buzzer plays a melody by default; set `USE_BUZZER 0` if it is annoying. Touch timing constants (600 ms tap, 800 ms hold, 450 ms double-tap window) are untested on the real pad.
+\n\n- 2026-12-26 hardware follow-up: user reports TFT_eSPI display now initializes. Fixed mode layout on `chatgpt`: Clock rotation 2 (user saw rotation 0 upside-down); Focus restored to the original `main` branch's landscape 160×128 layout and uses rotation 1; Buddy changed to portrait rotation 2 to match its 128×160 drawing coordinates; Music melody output removed and `USE_BUZZER` set to 0. User must compile/upload and verify each mode. `main` branch remains untouched.\n
