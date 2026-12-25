@@ -39,12 +39,12 @@ Correct the MPU6050 orientation detection so the physical upright pose reliably 
 - Added `o` diagnostics (smoothed normalized XYZ, magnitude, detected pose, calibration count) and `c` to clear saved calibration.
 - Kept the 700 ms stable-pose debounce and existing mode mapping. Shake and face-down detection remain based on raw accelerometer magnitude / physical Z respectively.
 - Updated README and CLAUDE.md with the calibration procedure and hardware-test status.
-- Firmware change commit: `92c0858`; README commit: `189a79c`; CLAUDE.md commit: `6c4ae5a` (all on `chatgpt`).
+- Firmware commits: `8fc053d` (initial calibration implementation), `92c0858` (startup filter correction), `ea7a9b8` and `30fa5f4` (source formatting/syntax corrections after reviewing the fetched file). README commit: `189a79c`; CLAUDE.md commit: `6c4ae5a` (all on `chatgpt`).
 - No changes were made to `main`.
 
 ## Validation status
 
-- Source-level review completed for command parsing, sample capture, NVS persistence, vector matching, and mode mapping.
+- Source-level review completed for command parsing, sample capture, NVS persistence, vector matching, and mode mapping. Re-fetched the committed sketch and corrected escaped newline artifacts; confirmed the relevant C++ statements are separated correctly.
 - No Arduino/ESP32 toolchain or hardware execution was performed in this session. Do not treat the firmware as hardware-verified yet.
 - One robustness correction was made after review: the filtered gravity vector starts at zero rather than an assumed upright vector, avoiding a false startup bias.
 
