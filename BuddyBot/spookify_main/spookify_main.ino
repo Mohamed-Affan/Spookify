@@ -153,7 +153,8 @@ static Orient classifyPose(const ImuVec& v) {
 static void imuPoll(uint32_t now) {
   static uint32_t next=0,downSince=0,candSince=0,lastShake=0,nextDbg=0;
   static Orient cand=O_NONE; static float sx=0,sy=0,sz=0;
-  if((int32_t)(now-next)<0) return;\n  next=now+20;
+  if((int32_t)(now-next)<0) return;
+  next=now+20;
   float ax,ay,az; if(!readAccel(ax,ay,az)){if(gImuOk)Serial.println("MPU6050 not answering");gImuOk=false;return;}
   gImuOk=true; float mag=sqrtf(ax*ax+ay*ay+az*az);
   if(fabsf(mag-1.0f)>0.9f && now-lastShake>1000){lastShake=now;gShake=true;}
@@ -197,13 +198,14 @@ static void runLine(const char* l, uint32_t now) {
   int v = atoi(l + 1);
   if (l[0] == 'T' && strlen(l) >= 5) home::setTime((l[1] - '0') * 10 + (l[2] - '0'), (l[3] - '0') * 10 + (l[4] - '0'));
   else if (l[0] == 'F') focus::setMinutes(v, now);
-  else if (l[0] == 'M' && v >= 0 && v <= 3) startMode((Mode)v, now);\n  else if (l[0] == 'C' && v >= 0 && v <= 3) captureImuPose((uint8_t)v);
+  else if (l[0] == 'M' && v >= 0 && v <= 3) startMode((Mode)v, now);
+  else if (l[0] == 'C' && v >= 0 && v <= 3) captureImuPose((uint8_t)v);
 }
 static void runChar(char c, uint32_t now) {
   switch (c) {
     case 'n': case 'p': case ' ': if (mode == M_MUSIC) music::command(c); else Serial.println("(music commands only work in music mode)"); break;
     case 'm': gMuted = !gMuted; if (gMuted) buzzTone(0); Serial.println(gMuted ? "muted" : "buzzer on"); break;
-    case 'o': imuDebug=!imuDebug; Serial.printf("IMU debug %s\\n",imuDebug?"on":"off"); break;
+    case 'o': imuDebug=!imuDebug; Serial.printf("IMU debug %s\n",imuDebug?"on":"off"); break;
     case 'c': resetImuCalibration(); break;
     case 'r': { int t = rotRight; rotRight = rotLeft; rotLeft = t; Serial.printf("landscape rotations: right=%d left=%d\n", rotRight, rotLeft); if (mode == M_MUSIC || mode == M_FOCUS) startMode(mode, now); break; }
     case 'h': help(); break;
