@@ -5,8 +5,8 @@
 //
 //      upright .............. CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
 //      turned right 90 deg .. MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
-//      upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (portrait, rotation 2)
-//      fourth calibrated side  BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (landscape, rotation 1)
+//      upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape)
+//      fourth calibrated side  BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait)
 //
 //  Each screen is drawn the right way up for that pose. A pose must hold for 0.7 s before the mode switches, so
 //  bumps and shakes don't switch it. Laying the bot flat does nothing.
@@ -18,7 +18,7 @@
 //      BUDDY   tap = poke, hold = pet
 //
 //  Serial (115200, line ending "Newline"):  h = help.  T0830 = set the time, F30 = focus length, M0..M3 = force a mode.
-//  Not tested on hardware yet - see CLAUDE.md for the checklist (axis directions, rotations, gestures).
+//  Mode rotations and layouts updated after TFT hardware testing; verify each mode on the assembled device.
 //
 //  Libraries: TFT_eSPI (User_Setup.h as in the README), "DHT sensor library" (Adafruit), "Adafruit APDS9960 Library".
 //  The older sketches (home_screen_v1, song_testv1, mimikyu_buddy) are untouched and still work on their own.
@@ -65,8 +65,8 @@ static const ImuVec IMU_DEFAULT_POSES[4] = {{0,1,0},{-1,0,0},{0,-1,0},{1,0,0}};
 static ImuCalibration imuCal = {IMU_CAL_MAGIC, 0, {{0,1,0},{-1,0,0},{0,-1,0},{1,0,0}}};
 static bool imuCalibrated() { return imuCal.mask == 0x0F; }
 
-static int rotationFor(Mode m) { return m == M_HOME ? 0 : m == M_MUSIC ? rotRight : m == M_FOCUS ? 2 : rotLeft; }
-// Hardware TFT test verified: C2/down -> Focus; C3/left -> Buddy.
+static int rotationFor(Mode m) { return m == M_HOME ? 2 : m == M_MUSIC ? rotRight : m == M_FOCUS ? rotLeft : 2; }
+// Display layout: Clock portrait flipped 180; Music landscape; Focus landscape (as in main branch); Buddy portrait flipped 180. C2/down -> Focus; C3/left -> Buddy.
 static Mode modeFor(Orient o) { return o == O_RIGHT ? M_MUSIC : o == O_DOWN ? M_FOCUS : o == O_LEFT ? M_BUDDY : M_HOME; }
 
 static void startMode(Mode m, uint32_t now) {
