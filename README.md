@@ -60,7 +60,7 @@ Tilt right, then back upright, then left, and so on, as you like; it always goes
 
 **Serial monitor (115200, Newline):** `T0830` set time, `F30` focus length in minutes, `M0..M3` force a mode (clock, music, focus, buddy), `n` `p` `space` music next/back/play-pause, `m` mute the buzzer.
 
-**If a tilt picks the wrong mode** (axes depend on how the MPU6050 is mounted): send `o` to stream the readings, then `x` / `y` flip an axis, `s` swaps X and Y. If a landscape screen is upside-down, send `r` to swap the two landscape rotations (or change `ROT_TILT_RIGHT` / `ROT_TILT_LEFT` in `common.h`). If the MPU6050 is not found, use `M0..M3`.
+**MPU6050 orientation calibration:** `spookify_main` supports four-position calibration stored in ESP32 NVS. Open Serial Monitor at **115200 baud** with **Newline**, then hold the complete bot still in each position and send these commands one at a time: `C0` = upright (Clock), `C1` = right side down (Music), `C2` = upside-down (Buddy), `C3` = left side down (Focus). Wait for the `Saved ...` confirmation before moving to the next position. The firmware averages 60 accelerometer samples per pose and only activates measured pose mapping after all four positions are saved. Calibration survives restart. Send `o` to toggle live XYZ/magnitude/pose diagnostics; send `c` to clear calibration and restore the original assumed axis mapping. Send `r` only to swap the two landscape display rotations if Music/Focus appear upside-down. Calibration and tilt behaviour still require confirmation on the real hardware.
 
 ### BLE and gestures (planned)
 
