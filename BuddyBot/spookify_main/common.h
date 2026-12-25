@@ -11,17 +11,17 @@ constexpr uint8_t PIN_DHT    = 26;   // DHT11 data
 constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared with the APDS-9960 (0x39)
 
 // ---- tuning you may want to change on the real hardware ----
-#define USE_BUZZER 1                 // 0 = everything silent
+#define USE_BUZZER 0                 // buzzer disabled: silent operation
 // MPU6050 axis fixes. Defaults assume: X points to the right of the screen, Y points to the top of the screen
 // (when the bot stands upright). If a tilt switches to the wrong mode, use the serial commands x / y / s to
 // try the fixes live (see README), then put the winning values here.
 #define IMU_SWAP_XY 0
 #define IMU_INV_X   0
 #define IMU_INV_Y   0
-// TFT rotation per pose. Upright = 0 and upside-down = 2 are fixed by the panel. For the two sideways poses,
+// TFT rotation per pose. Clock and Buddy use portrait rotation 2; Music and Focus use landscape rotations. For sideways poses,
 // serial command r swaps 1 <-> 3 live if a landscape screen shows upside-down.
 #define ROT_TILT_RIGHT 3             // bot turned clockwise (right side down)  -> Music
-#define ROT_TILT_LEFT  1             // bot turned counter-clockwise (left side down) -> Focus
+#define ROT_TILT_LEFT  1             // Focus landscape orientation (verified layout from main branch)
 // APDS-9960 swipe mapping, seen from the sensor's own axes. In Music mode the bot lies on its side, so the
 // sensor's UP/DOWN are the swipes you make left/right in front of the screen. Swap them if next/back feel reversed.
 #define GESTURE_NEXT   APDS9960_UP
