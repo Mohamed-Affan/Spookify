@@ -12,7 +12,7 @@ GitHub account used: `ratishm1139-stack`
 
 ## Current task
 
-Correct the MPU6050 orientation detection so the physical upright pose reliably selects Clock/Home mode, then verify the other tilt directions without disturbing unrelated modes.
+Apply the user's hardware-tested MPU6050-to-TFT mapping to the integrated Spookify firmware, preserving all unrelated modes and working only on `chatgpt`.
 
 ## Repository review completed
 
@@ -37,10 +37,17 @@ Correct the MPU6050 orientation detection so the physical upright pose reliably 
 - Each capture averages 60 raw accelerometer samples, checks the mean acceleration magnitude is within 0.75g..1.25g, normalizes the vector, and stores it in ESP32 Preferences/NVS.
 - Measured orientation matching activates only when all four positions have been saved. Until then the original assumed X/Y mapping remains active.
 - Added `o` diagnostics (smoothed normalized XYZ, magnitude, detected pose, calibration count) and `c` to clear saved calibration.
-- Kept the 700 ms stable-pose debounce and existing mode mapping. Shake and face-down detection remain based on raw accelerometer magnitude / physical Z respectively.
-- Updated README and CLAUDE.md with the calibration procedure and hardware-test status.
+- Kept the 700 ms stable-pose debounce. Hardware test sketch confirmed: calibration pose C0/upright -> HOME/CLOCK rotation 0; C1/right -> MUSIC rotation 3; C2/down -> FOCUS rotation 2; C3/fourth tested side -> BUDDY rotation 1. Applied this mapping to integrated firmware by routing O_DOWN to M_FOCUS and O_LEFT to M_BUDDY, and setting Focus rotation to 2 while Buddy uses the left-side landscape rotation (default 1). Shake and face-down detection remain unchanged.
+- Updated README and CLAUDE.md with the calibration procedure, verified mode mapping, and remaining integrated-firmware test status.
 - Firmware commits: `8fc053d` (initial calibration implementation), `92c0858` (startup filter correction), `ea7a9b8` and `30fa5f4` (source formatting/syntax corrections after reviewing the fetched file). README commit: `189a79c`; CLAUDE.md commit: `6c4ae5a` (all on `chatgpt`).
 - No changes were made to `main`.
+
+## Latest mapping change (2026-12-26)
+
+- Updated `BuddyBot/spookify_main/spookify_main.ino` on `chatgpt`: `modeFor(O_DOWN)` now selects `M_FOCUS`; `modeFor(O_LEFT)` now selects `M_BUDDY`. `rotationFor(M_FOCUS)` returns 2; Buddy uses `rotLeft` (default 1). Upright and right-side Music mappings are unchanged.
+- Commit: `4ac02bf` (firmware); README `b2ab7c4`; CLAUDE `91c82dd`.
+- This is based on the user's separate TFT test results. The integrated main sketch has not yet been compiled/uploaded/tested after this mapping change.
+- No writes to `main`.
 
 ## Validation status
 
@@ -56,7 +63,7 @@ Correct the MPU6050 orientation detection so the physical upright pose reliably 
 4. Hold the complete device with its right side down and send `C1`. Wait for confirmation.
 5. Hold it upside-down and send `C2`. Wait for confirmation.
 6. Hold it with its left side down and send `C3`. Wait for `Calibration complete`.
-7. Send `o` to enable diagnostics. Check that the upright pose reports `up`; then test all four positions and confirm Clock/Music/Buddy/Focus switching.
+7. Send `o` to enable diagnostics. Check that the upright pose reports `up`; then test all four positions and confirm Clock/Music/Focus/Buddy switching with C0=Clock, C1=Music, C2=Focus, C3=Buddy.
 8. Power-cycle and repeat the four positions to verify calibration persists.
 
 Do not move the MPU breakout independently of the assembled bot during this process. If calibration must be repeated, send `c` then capture all four positions again.
@@ -73,5 +80,6 @@ Do not move the MPU breakout independently of the assembled bot during this proc
 
 ## Change log
 
+- 2026-12-26: Applied hardware-tested integrated mode mapping: C0 Clock/rotation 0, C1 Music/rotation 3, C2 Focus/rotation 2, C3 Buddy/rotation 1. Main firmware updated on `chatgpt`; README and CLAUDE updated. Main firmware still requires integrated upload/test. No writes to `main`.
 - 2026-12-26: Implemented persistent four-pose MPU6050 gravity-vector calibration in `BuddyBot/spookify_main/spookify_main.ino`; updated README and CLAUDE.md. Source reviewed, but not compiled with Arduino toolchain or hardware-tested. All commits target `chatgpt`; no writes to `main`.
 - 2026-12-26: Created this work log on branch `chatgpt` after reviewing the firmware and project documentation. No writes were made to `main`.
