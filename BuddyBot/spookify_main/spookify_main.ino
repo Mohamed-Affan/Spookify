@@ -5,8 +5,8 @@
 //
 //      upright .............. CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
 //      turned right 90 deg .. MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
-//      turned left 90 deg ... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape)
-//      upside-down .......... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait)
+//      upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (portrait, rotation 2)
+//      fourth calibrated side  BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (landscape, rotation 1)
 //
 //  Each screen is drawn the right way up for that pose. A pose must hold for 0.7 s before the mode switches, so
 //  bumps and shakes don't switch it. Laying the bot flat does nothing.
@@ -65,8 +65,9 @@ static const ImuVec IMU_DEFAULT_POSES[4] = {{0,1,0},{-1,0,0},{0,-1,0},{1,0,0}};
 static ImuCalibration imuCal = {IMU_CAL_MAGIC, 0, {{0,1,0},{-1,0,0},{0,-1,0},{1,0,0}}};
 static bool imuCalibrated() { return imuCal.mask == 0x0F; }
 
-static int rotationFor(Mode m) { return m == M_HOME ? 0 : m == M_BUDDY ? 2 : m == M_MUSIC ? rotRight : rotLeft; }
-static Mode modeFor(Orient o) { return o == O_RIGHT ? M_MUSIC : o == O_LEFT ? M_FOCUS : o == O_DOWN ? M_BUDDY : M_HOME; }
+static int rotationFor(Mode m) { return m == M_HOME ? 0 : m == M_MUSIC ? rotRight : m == M_FOCUS ? 2 : rotLeft; }
+// Hardware TFT test verified: C2/down -> Focus; C3/left -> Buddy.
+static Mode modeFor(Orient o) { return o == O_RIGHT ? M_MUSIC : o == O_DOWN ? M_FOCUS : o == O_LEFT ? M_BUDDY : M_HOME; }
 
 static void startMode(Mode m, uint32_t now) {
   if (mode == M_MUSIC && m != M_MUSIC) music::leave();
