@@ -30,18 +30,36 @@ Correct the MPU6050 orientation detection so the physical upright pose reliably 
 - The main sketch and MPU pose switching are explicitly documented as not yet hardware-tested.
 - The uploaded photo shows the assembled breadboard and two sensor breakout boards, but the MPU6050 board's axis markings/orientation cannot be read reliably from this photo. A photo alone is insufficient to determine the correct X/Y swap and signs.
 
-## Current diagnosis
+## Implementation completed (hardware validation pending)
 
-The likely issue is a mismatch between the physical MPU6050 board orientation and the firmware's assumed X/Y axes/signs. It would be unsafe to guess the correction from the blurry board photo. We need the actual accelerometer readings with the assembled device held still in the user's defined upright position before choosing the axis mapping.
+- Replaced fixed X/Y axis assumptions in `spookify_main.ino` with a four-position measured gravity-vector calibration.
+- Added commands: `C0` upright/Clock, `C1` right-side-down/Music, `C2` upside-down/Buddy, `C3` left-side-down/Focus.
+- Each capture averages 60 raw accelerometer samples, checks the mean acceleration magnitude is within 0.75g..1.25g, normalizes the vector, and stores it in ESP32 Preferences/NVS.
+- Measured orientation matching activates only when all four positions have been saved. Until then the original assumed X/Y mapping remains active.
+- Added `o` diagnostics (smoothed normalized XYZ, magnitude, detected pose, calibration count) and `c` to clear saved calibration.
+- Kept the 700 ms stable-pose debounce and existing mode mapping. Shake and face-down detection remain based on raw accelerometer magnitude / physical Z respectively.
+- Updated README and CLAUDE.md with the calibration procedure and hardware-test status.
+- Firmware change commit: `92c0858`; README commit: `189a79c`; CLAUDE.md commit: `6c4ae5a` (all on `chatgpt`).
+- No changes were made to `main`.
 
-## Hardware evidence requested (no firmware change yet)
+## Validation status
 
-1. Upload the current `BuddyBot/spookify_main/spookify_main.ino` sketch to the ESP32.
+- Source-level review completed for command parsing, sample capture, NVS persistence, vector matching, and mode mapping.
+- No Arduino/ESP32 toolchain or hardware execution was performed in this session. Do not treat the firmware as hardware-verified yet.
+- One robustness correction was made after review: the filtered gravity vector starts at zero rather than an assumed upright vector, avoiding a false startup bias.
+
+## Hardware calibration procedure
+
+1. Open `BuddyBot/spookify_main/spookify_main.ino` in Arduino IDE and upload to the ESP32.
 2. Open Serial Monitor at **115200 baud**, line ending **Newline**.
-3. Send `o` once to enable IMU diagnostics.
-4. Hold the device exactly in the upright position shown in the user's photo, without moving it, for 3-5 seconds.
-5. Copy the repeated `imu x=...` lines here. Also report whether the device currently identifies the pose as `up`, `none`, or another pose.
-6. Then, if possible, provide readings with the device tilted onto its right side and left side. Do not change the wiring or rotate the sensor board independently.
+3. Hold the complete device still in the upright position shown in the user's photo and send `C0`. Wait for the `Saved upright` message.
+4. Hold the complete device with its right side down and send `C1`. Wait for confirmation.
+5. Hold it upside-down and send `C2`. Wait for confirmation.
+6. Hold it with its left side down and send `C3`. Wait for `Calibration complete`.
+7. Send `o` to enable diagnostics. Check that the upright pose reports `up`; then test all four positions and confirm Clock/Music/Buddy/Focus switching.
+8. Power-cycle and repeat the four positions to verify calibration persists.
+
+Do not move the MPU breakout independently of the assembled bot during this process. If calibration must be repeated, send `c` then capture all four positions again.
 
 ## Next steps after receiving readings
 
@@ -55,4 +73,5 @@ The likely issue is a mismatch between the physical MPU6050 board orientation an
 
 ## Change log
 
-- 2026-12-26: Created this work log on branch `chatgpt` after reviewing the firmware and project documentation. No firmware files changed. No writes were made to `main`. Waiting for stable upright MPU6050 serial readings before selecting axis corrections.
+- 2026-12-26: Implemented persistent four-pose MPU6050 gravity-vector calibration in `BuddyBot/spookify_main/spookify_main.ino`; updated README and CLAUDE.md. Source reviewed, but not compiled with Arduino toolchain or hardware-tested. All commits target `chatgpt`; no writes to `main`.
+- 2026-12-26: Created this work log on branch `chatgpt` after reviewing the firmware and project documentation. No writes were made to `main`.
