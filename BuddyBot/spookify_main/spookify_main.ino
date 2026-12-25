@@ -108,7 +108,7 @@ static void loadImuCalibration() {
   ImuCalibration saved; size_t n=imuPrefs.getBytes("imuCal",&saved,sizeof(saved)); imuPrefs.end();
   if(n==sizeof(saved) && saved.magic==IMU_CAL_MAGIC && (saved.mask&0xF0)==0) {
     imuCal=saved;
-    Serial.printf("MPU calibration loaded: %u/4 poses\\n",(unsigned)__builtin_popcount((unsigned)imuCal.mask));
+    Serial.printf("MPU calibration loaded: %u/4 poses\n",(unsigned)__builtin_popcount((unsigned)imuCal.mask));
   } else Serial.println("No MPU calibration found; default mapping active. Run C0..C3.");
 }
 static bool saveImuCalibration() {
@@ -118,17 +118,17 @@ static bool saveImuCalibration() {
 static bool captureImuPose(uint8_t index) {
   const char* names[4]={"upright","right-side-down","upside-down","left-side-down"};
   if(index>3) return false;
-  Serial.printf("Hold %s still; sampling...\\n",names[index]);
+  Serial.printf("Hold %s still; sampling...\n",names[index]);
   float sx=0,sy=0,sz=0,sm=0; const int samples=60;
   for(int i=0;i<samples;i++) {
     float x,y,z; if(!readAccel(x,y,z)) { Serial.println("MPU read failed; pose not saved"); return false; }
     sx+=x; sy+=y; sz+=z; sm+=sqrtf(x*x+y*y+z*z); delay(15);
   }
   float ax=sx/samples,ay=sy/samples,az=sz/samples,mag=sm/samples;
-  if(mag<0.75f || mag>1.25f) { Serial.printf("Rejected: acceleration magnitude %.2fg; hold still.\\n",mag); return false; }
+  if(mag<0.75f || mag>1.25f) { Serial.printf("Rejected: acceleration magnitude %.2fg; hold still.\n",mag); return false; }
   imuCal.pose[index]=normalized(ax,ay,az); imuCal.mask|=(uint8_t)(1U<<index);
   if(!saveImuCalibration()) { Serial.println("NVS save failed"); return false; }
-  Serial.printf("Saved %s: gravity=(%.3f, %.3f, %.3f), %u/4\\n",names[index],imuCal.pose[index].x,imuCal.pose[index].y,imuCal.pose[index].z,(unsigned)__builtin_popcount((unsigned)imuCal.mask));
+  Serial.printf("Saved %s: gravity=(%.3f, %.3f, %.3f), %u/4\n",names[index],imuCal.pose[index].x,imuCal.pose[index].y,imuCal.pose[index].z,(unsigned)__builtin_popcount((unsigned)imuCal.mask));
   if(imuCal.mask==0x0F) Serial.println("Calibration complete; measured pose mapping active.");
   else Serial.println("Capture remaining C0..C3 poses; default mapping remains active until all four are saved.");
   return true;
@@ -163,9 +163,9 @@ static void imuPoll(uint32_t now) {
   bool still=fabsf(mag-1.0f)<0.25f; Orient o=still?classifyPose(v):O_NONE;
   if(o!=cand){cand=o;candSince=now;}
   if(o!=O_NONE && o!=stableOrient && now-candSince>=700){
-    stableOrient=o; Mode m=modeFor(o); Serial.printf("pose: %s\\n",orientName(o)); if(m!=mode)startMode(m,now);
+    stableOrient=o; Mode m=modeFor(o); Serial.printf("pose: %s\n",orientName(o)); if(m!=mode)startMode(m,now);
   }
-  if(imuDebug && now>=nextDbg){nextDbg=now+500;Serial.printf("imu x=%.3f y=%.3f z=%.3f mag=%.2f pose=%s cal=%u/4\\n",v.x,v.y,v.z,mag,orientName(o),(unsigned)__builtin_popcount((unsigned)imuCal.mask));}
+  if(imuDebug && now>=nextDbg){nextDbg=now+500;Serial.printf("imu x=%.3f y=%.3f z=%.3f mag=%.2f pose=%s cal=%u/4\n",v.x,v.y,v.z,mag,orientName(o),(unsigned)__builtin_popcount((unsigned)imuCal.mask));}
 }
 
 // ---------------------------------------------------------------- DHT11 + APDS-9960
