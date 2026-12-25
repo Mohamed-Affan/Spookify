@@ -11,7 +11,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 | # | Feature | Status |
 |---|---------|--------|
 | 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
-| 2 | **Tilt to change mode** (MPU6050): upright = Clock, tilt right = Music, tilt left = Focus / Stopwatch, upside-down = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
+| 2 | **Tilt to change mode** (MPU6050): upright = Clock, tilt right = Music, upside-down = Focus / Stopwatch, fourth calibrated side = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
 | 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date + day sync written in the separate `home_ble_v1` sketch (not hardware-tested); now-playing and notifications planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
 | 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
@@ -27,10 +27,10 @@ Hold the bot in the position shown and it switches by itself (the MPU6050 must s
 |--------------|------|--------|
 | Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
 | Tilted 90° right | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
-| Tilted 90° left | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape |
-| Upside-down (180°) | **Desk Buddy**: big Mimikyu that talks to you | portrait |
+| Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | portrait (rotation 2) |
+| Fourth calibrated side (C3) | **Desk Buddy**: big Mimikyu that talks to you | landscape (rotation 1) |
 
-Tilt right, then back upright, then left, and so on, as you like; it always goes by the current pose.
+Tilt right, return upright, then use the upside-down and fourth calibrated positions as needed, as you like; it always goes by the current pose.
 
 **Touch (TTP223) per mode**
 
@@ -60,7 +60,7 @@ Tilt right, then back upright, then left, and so on, as you like; it always goes
 
 **Serial monitor (115200, Newline):** `T0830` set time, `F30` focus length in minutes, `M0..M3` force a mode (clock, music, focus, buddy), `n` `p` `space` music next/back/play-pause, `m` mute the buzzer.
 
-**MPU6050 orientation calibration:** `spookify_main` supports four-position calibration stored in ESP32 NVS. Open Serial Monitor at **115200 baud** with **Newline**, then hold the complete bot still in each position and send these commands one at a time: `C0` = upright (Clock), `C1` = right side down (Music), `C2` = upside-down (Buddy), `C3` = left side down (Focus). Wait for the `Saved ...` confirmation before moving to the next position. The firmware averages 60 accelerometer samples per pose and only activates measured pose mapping after all four positions are saved. Calibration survives restart. Send `o` to toggle live XYZ/magnitude/pose diagnostics; send `c` to clear calibration and restore the original assumed axis mapping. Send `r` only to swap the two landscape display rotations if Music/Focus appear upside-down. Calibration and tilt behaviour still require confirmation on the real hardware.
+**MPU6050 orientation calibration:** `spookify_main` supports four-position calibration stored in ESP32 NVS. Open Serial Monitor at **115200 baud** with **Newline**, then hold the complete bot still in each position and send these commands one at a time: `C0` = upright (Clock), `C1` = right side down (Music), `C2` = upside-down (Focus), `C3` = fourth calibrated side (Desk Buddy). Wait for the `Saved ...` confirmation before moving to the next position. The firmware averages 60 accelerometer samples per pose and only activates measured pose mapping after all four positions are saved. Calibration survives restart. Send `o` to toggle live XYZ/magnitude/pose diagnostics; send `c` to clear calibration and restore the original assumed axis mapping. Send `r` only to swap the two landscape display rotations if Music/Focus appear upside-down. Calibration and tilt behaviour still require confirmation on the real hardware.
 
 ### BLE and gestures (planned)
 
