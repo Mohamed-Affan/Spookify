@@ -12,16 +12,26 @@ constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared 
 
 // ---- tuning you may want to change on the real hardware ----
 #define USE_BUZZER 1                 // 0 = everything silent
-// MPU6050 axis fixes. Defaults assume: X points to the right of the screen, Y points to the top of the screen
-// (when the bot stands upright). If a tilt switches to the wrong mode, use the serial commands x / y / s to
-// try the fixes live (see README), then put the winning values here.
+// MPU6050 pose detection. The reliable way is the four-pose calibration (serial C0..C3, see README): the bot
+// remembers the gravity vector of each pose, whatever way round the MPU6050 is soldered. Until a pose is
+// calibrated, the NOMINAL axes below are used for it (X points to the right of the screen, Y to the top, when
+// the bot stands upright). The x / y / s serial commands and these three flags are only for that fallback.
 #define IMU_SWAP_XY 0
 #define IMU_INV_X   0
 #define IMU_INV_Y   0
-// TFT rotation per pose. Upright = 0 and upside-down = 2 are fixed by the panel. For the two sideways poses,
-// serial command r swaps 1 <-> 3 live if a landscape screen shows upside-down.
-#define ROT_TILT_RIGHT 3             // bot turned clockwise (right side down)  -> Music
-#define ROT_TILT_LEFT  1             // bot turned counter-clockwise (left side down) -> Focus
+#define POSE_ENTER_DOT 0.85f         // a pose is recognised when gravity is within ~32 deg of its calibrated vector
+#define POSE_STAY_DOT  0.70f         // ...and kept until gravity is more than ~45 deg away (hysteresis)
+#define POSE_MARGIN    0.20f         // the best pose must beat the second best by this much (dot product)
+#define POSE_DWELL_MS  700           // a pose must be held this long (and be still) before the mode switches
+#define POSE_GAP_MS    600           // minimum time between two mode switches
+#define IMU_TAU_MS     120.0f        // low-pass filter time constant for the pose vector
+#define IMU_CAL_DELAY_MS 4000        // time you get to put the bot in the pose after sending C0..C3
+#define IMU_CAL_SAMPLES  50          // samples averaged during a calibration (about 1-2 s)
+// TFT rotation per MODE. Clock = 0 and Buddy = 2 are portrait (128x160), Music and Focus are landscape (160x128,
+// rotation 1 or 3). Each mode keeps its own framebuffer size, so every mode renders correctly whichever pose it is
+// mapped to (the pose -> mode table is in spookify_main.ino). If a landscape screen shows upside-down, serial r swaps 1 <-> 3.
+#define ROT_TILT_RIGHT 3             // Music (landscape)
+#define ROT_TILT_LEFT  1             // Focus (landscape)
 // APDS-9960 swipe mapping, seen from the sensor's own axes. In Music mode the bot lies on its side, so the
 // sensor's UP/DOWN are the swipes you make left/right in front of the screen. Swap them if next/back feel reversed.
 #define GESTURE_NEXT   APDS9960_UP
@@ -44,7 +54,7 @@ static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (
 static bool  gTouch = false;         // TTP223 currently pressed
 static float gTempC = NAN, gHumi = NAN;   // DHT11 (NAN until the first good reading)
 static bool  gImuOk = false;
-static float gAx = 0, gAy = 1, gAz = 0;   // smoothed accel in g, after the axis fixes (x right, y up, z toward you)
+static float gAx = 0, gAy = 1, gAz = 0;   // smoothed accel in g (sensor axes, after the x / y / s fixes), for debugging
 static bool  gShake = false;         // set when a shake is detected; Buddy mode consumes it
 static bool  gFaceDown = false;      // face-down for more than 0.8 s
 static bool  gMuted = false;

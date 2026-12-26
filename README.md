@@ -11,7 +11,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 | # | Feature | Status |
 |---|---------|--------|
 | 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
-| 2 | **Tilt to change mode** (MPU6050): upright = Clock, tilt right = Music, tilt left = Focus / Stopwatch, upside-down = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
+| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Clock, right-side-down = Music, upside-down = Focus / Stopwatch, left-side-down = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
 | 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date + day sync written in the separate `home_ble_v1` sketch (not hardware-tested); now-playing and notifications planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
 | 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
@@ -21,16 +21,16 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 
 ### Modes (`BuddyBot/spookify_main`)
 
-Hold the bot in the position shown and it switches by itself (the MPU6050 must see the same pose for 0.7 s, so bumps and shakes don't switch it; lying flat does nothing). A short label with the mode name pops up at the bottom.
+Hold the bot in the position shown and it switches by itself. The MPU6050 must see the same pose, standing still, for 0.7 s, so bumps, carrying and shakes don't switch it; lying flat does nothing. **Calibrate the four poses once (below).** A short label with the mode name pops up at the bottom.
 
 | Bot position | Mode | Screen |
 |--------------|------|--------|
-| Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
-| Tilted 90° right | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
-| Tilted 90° left | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape |
-| Upside-down (180°) | **Desk Buddy**: big Mimikyu that talks to you | portrait |
+| `C0` Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
+| `C1` Right-side-down (turned 90° clockwise) | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
+| `C2` Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape design |
+| `C3` Left-side-down (turned 90° counter-clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
 
-Tilt right, then back upright, then left, and so on, as you like; it always goes by the current pose.
+The table is `POSE_MODE` in `spookify_main.ino`. Each mode keeps its own screen rotation and size (Clock 0, Music 3, Focus 1, Buddy 2, set in `common.h`), so every mode renders correctly in whichever pose it is mapped to. **Heads-up:** the panel is portrait, so Focus (a landscape design) is only readable when the bot is turned 90° and Buddy (a portrait design) only when it is upright or upside-down. With this mapping Focus is drawn sideways when the bot is upside-down and Buddy sideways when it is left-side-down. Swapping the last two entries of `POSE_MODE` (Focus on `C3`, Buddy on `C2`) fixes that.
 
 **Touch (TTP223) per mode**
 
@@ -60,7 +60,20 @@ Tilt right, then back upright, then left, and so on, as you like; it always goes
 
 **Serial monitor (115200, Newline):** `T0830` set time, `F30` focus length in minutes, `M0..M3` force a mode (clock, music, focus, buddy), `n` `p` `space` music next/back/play-pause, `m` mute the buzzer.
 
-**If a tilt picks the wrong mode** (axes depend on how the MPU6050 is mounted): send `o` to stream the readings, then `x` / `y` flip an axis, `s` swaps X and Y. If a landscape screen is upside-down, send `r` to swap the two landscape rotations (or change `ROT_TILT_RIGHT` / `ROT_TILT_LEFT` in `common.h`). If the MPU6050 is not found, use `M0..M3`.
+**Calibrating the MPU6050 (do this once, it is stored in flash and survives power-off)**
+
+The bot remembers how gravity looks in each of the four poses, so it works however the MPU6050 is soldered. Serial monitor at 115200, line ending *Newline*:
+1. Send `C0`. Within 4 s stand the bot upright and hold it still. After about 2 s it prints `C0 saved` (and a short chirp + "cal saved" on screen).
+2. Send `C1`, turn the bot so its right side is down, hold still. 3. `C2`: upside-down. 4. `C3`: left side down.
+5. After the fourth it prints the geometry check (upright vs upside-down should be -1.00, right vs left -1.00, upright vs right 0.00). A warning means one pose was held crooked: redo that `Cn`.
+- `C?` shows what is calibrated, `CX` clears everything (falls back to the nominal axes: X right, Y up).
+- A calibration is rejected (nothing saved) if the bot moved, gravity doesn't read about 1 g, or the pose looks the same as another one already saved.
+- While a `Cn` is running, mode switching is paused so turning the bot into the pose doesn't switch modes.
+- `o` streams the live readings every 0.5 s: raw vector, filtered vector, how still it is, the match (dot product, 1.00 = perfect) with each of the four poses, the candidate pose and how long it has been held, the stored calibration, I2C error count and WHO_AM_I.
+- If a landscape screen shows upside-down, send `r` (swaps Music's and Focus's rotation 1 <-> 3). If the MPU6050 is not found, use `M0..M3`.
+- `x` / `y` / `s` still flip X / flip Y / swap XY, but only matter for poses that are not calibrated; recalibrate after using them.
+
+**What the MPU6050 code does:** full sensor setup at boot (identity check, reset, gyro-PLL clock, 44 Hz low-pass, 100 Hz, ±4 g, readback of the range register) and automatic re-init if the sensor drops off the bus; rejects all-zero / all-ones frames; time-constant low-pass filter; a "still" test so carrying and swinging never count; the pose is the calibrated vector gravity is closest to, accepted at about 32° and kept until about 45° away, with a margin over the second-best pose, a 0.7 s hold and a 0.6 s gap between switches.
 
 ### BLE and gestures (planned)
 
@@ -301,7 +314,7 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 - [x] Home screen v1: clock, temperature, time-of-day scenery, walking mascot (works on the real device)
 - [x] Song test v1: music screen with beat-synced mascot, equalizer, lyrics, touch controls (written, needs a hardware test)
 - [ ] Real now-playing data over BLE for the music screen (track, lyrics, progress) instead of the built-in song
-- [x] `spookify_main`: tilt-to-switch Clock / Music / Focus(+Stopwatch) / Buddy, humidity, touch per mode, APDS-9960 swipes on fake songs, talking Desk Buddy (written, PC-simulated, **needs a hardware test**)
+- [x] `spookify_main`: tilt-to-switch (four-pose calibration) Clock / Music / Focus(+Stopwatch) / Buddy, humidity, touch per mode, APDS-9960 swipes on fake songs, talking Desk Buddy (written, PC-simulated, **needs a hardware test**)
 - [ ] Date/day on the home screen
 - [x] BLE time + date sync (`home_ble_v1`, separate sketch; PC-simulated only, needs a hardware test)
 - [ ] Fold BLE time sync into `spookify_main`

@@ -33,7 +33,7 @@ The mock `ledcWriteTone` just stores the last frequency in `g_tone`; the buzzer 
 ```
 g++ -std=c++17 -Wall -Wextra -O1 -I. -o driver_main driver_main.cpp
 mkdir -p out_main && cd out_main
-../driver_main modes    # tilt poses clock -> music -> clock -> focus -> buddy, flat on desk, wobble
+../driver_main modes    # nominal-axis poses -> clock / music / buddy / focus, rotations + sizes, flat on desk, wobble
 ../driver_main nompu    # MPU6050 missing, forced buddy mode
 ../driver_main buddy    # tap, spam, pet, shake, hot, cool, sleepy, asleep, face-down
 ../driver_main focus    # start/pause/reset, stopwatch, timer ending while on another mode
@@ -52,3 +52,15 @@ mkdir -p out_ble && cd out_ble
 ../driver_ble calendar   # weekday + leap-year checks, invalid dates ignored, 7-byte format, serial S command
 ```
 `BLEDevice.h` is a tiny mock: `g_ble_server.svc.ch.mockWrite("...")` is a phone write, `g_ble_server.mockConnect()/mockDisconnect()`. The real BLE library is not exercised.
+
+MPU6050 scenarios (self-checking: they print `[PASS]`/`[FAIL]` lines and exit 1 on a failure):
+```
+../driver_main mpu_init       # register setup, scale, WHO_AM_I rejection
+../driver_main mpu_cal 1      # C0..C3 with the sensor mounted rotated / on the back (mount 1 or 2), then all poses
+../driver_main mpu_boot 1     # run right after mpu_cal with the same mount: values must load from "flash" (prefs_mock.txt)
+../driver_main mpu_calfail    # moving, 1.7 g, duplicate pose, replaced C command, CX, no sensor, bad commands
+../driver_main mpu_noise      # heavy noise, carrying/swinging, slow quarter turn, 180 degree turn: no false switches
+../driver_main mpu_hyst       # hovering around 45 degrees, hysteresis
+../driver_main mpu_recover    # cable pulled, chip power-cycled, failed reads
+../driver_main serial_cmds    # every older serial command still works
+```
