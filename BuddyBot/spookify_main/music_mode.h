@@ -37,14 +37,13 @@ static uint32_t flashUntil[3] = {0, 0, 0};          // button press feedback: 0 
 static uint16_t barCol[20];
 static float    barH[25], barCap[25];
 
-static uint32_t buzzOffAt = 0; static int lastStep = -1;
 
 // ---------------------------------------------------------------- controls
 static void flash(int b) { flashUntil[b] = millis() + 160; }
-static void startTrack(int i) { trackIdx = (i + NTRACKS) % NTRACKS; songMs = 0; lastStep = -1; buzzTone(0); Serial.printf("track: %s\n", TRACKS[trackIdx].name); }
+static void startTrack(int i) { trackIdx = (i + NTRACKS) % NTRACKS; songMs = 0; Serial.printf("track: %s\n", TRACKS[trackIdx].name); }
 static void doNext()  { flash(2); playing = true; startTrack(trackIdx + 1); }
 static void doBack()  { flash(0); if (songMs > 3000) startTrack(trackIdx); else startTrack(trackIdx - 1); }
-static void doToggle() { flash(1); playing = !playing; if (!playing) buzzTone(0); Serial.println(playing ? "play" : "pause"); }
+static void doToggle() { flash(1); playing = !playing; Serial.println(playing ? "play" : "pause"); }
 
 static void handleTouch(uint32_t now) {
   static bool down = false, holdDone = false, pending = false; static uint32_t downAt = 0, tapAt = 0;
@@ -184,8 +183,8 @@ static void init() {
   for (int i = 0; i < 25; i++) { barH[i] = 2; barCap[i] = 3; }
   trackIdx = 0; songMs = 0; playing = true;
 }
-static void enter(uint32_t now) { (void)now; lastStep = -1; if (!playing) buzzTone(0); }
-static void leave() { buzzTone(0); }
+static void enter(uint32_t now) { (void)now; }
+static void leave() { }
 
 static void frame(uint32_t now, float dt) {
   static uint32_t lastBeat = 0xFFFFFFFF;
@@ -195,13 +194,7 @@ static void frame(uint32_t now, float dt) {
   float beatMs = 60000.0f / T.bpm, beatPos = songMs / beatMs, ph = beatPos - floorf(beatPos);
   uint32_t beatNo = (uint32_t)beatPos;
 
-#if USE_BUZZER
-  if (playing && !gMuted) {            // melody: one note per eighth, 60% gate so notes are separated
-    int step = (int)(songMs / (beatMs / 2.0f));
-    if (step != lastStep) { lastStep = step; int f = T.melody[step & 15]; if (f) { buzzTone(f); buzzOffAt = now + (uint32_t)(beatMs / 2.0f * 0.6f); } }
-  }
-  if (buzzOffAt && now >= buzzOffAt) { buzzTone(0); buzzOffAt = 0; }
-#endif
+
   if (playing && beatNo != lastBeat) { lastBeat = beatNo; spawnNote(); }
   updateBars(beatPos, playing);
 
