@@ -67,9 +67,10 @@ static const char* const MODE_NAME[] = {"clock", "music", "focus", "buddy"};
 static Mode   mode = M_HOME;
 static Orient stableOrient = O_NONE;
 static int    rotRight = ROT_TILT_RIGHT, rotLeft = ROT_TILT_LEFT;
+static bool   statsOn = false;
 static bool   imuSwap = IMU_SWAP_XY, imuInvX = IMU_INV_X, imuInvY = IMU_INV_Y, imuDebug = false, apdsOk = false;
 
-static int rotationFor(Mode m) { return m == M_HOME ? 0 : m == M_BUDDY ? 2 : m == M_MUSIC ? rotRight : rotLeft; }
+static int rotationFor(Mode m) { return (m == M_HOME || m == M_BUDDY) ? ROT_PORTRAIT : m == M_MUSIC ? rotRight : rotLeft; }
 // Pose -> mode (the required mapping): C0 upright = Clock, C1 right-side-down = Music, C2 upside-down = Focus,
 // C3 left-side-down = Buddy. To change it, edit this table only.
 static const Mode POSE_MODE[4] = { M_HOME, M_MUSIC, M_FOCUS, M_BUDDY };
@@ -347,8 +348,10 @@ static void apdsPoll(uint32_t now) {            // swipes are only used in Music
   static uint32_t next = 0;
   if (!apdsOk || mode != M_MUSIC || (int32_t)(now - next) < 0) return;
   next = now + 60;
-  uint8_t g = apds.readGesture();
-  if (g) { Serial.printf("gesture: %d (1 up, 2 down, 3 left, 4 right)\n", g); music::gesture(g); }
+  uint8_t g = apds.readGesture();                 // can block ~30..300 ms while a swipe is being read
+  static uint32_t lastGesture = 0;
+  if (g && now - lastGesture < GESTURE_COOLDOWN_MS) g = 0;   // one wave can come back as several swipes: take the first only
+  if (g) { lastGesture = now; Serial.printf("gesture: %d (1 up, 2 down, 3 left, 4 right)\n", g); music::gesture(g); }
 }
 
 // ---------------------------------------------------------------- serial commands
@@ -359,6 +362,7 @@ static void help() {
   Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (clock)  C1 right-side-down (music)  C2 upside-down (focus)  C3 left-side-down (buddy)");
   Serial.println("               send it, then put the bot in that pose within 4 s and hold still.   C? = show calibration   CX or c = clear it");
   Serial.println("  o  stream MPU readings (toggle)     r  swap the two landscape rotations");
+  Serial.println("  d  stats every 2 s (toggle): fps, worst frame / push time, free heap, sprite size   i  re-initialise the TFT (black screen test)");
   Serial.println("  x y s  flip X / flip Y / swap XY (only for poses that are NOT calibrated; recalibrate after using them)");
 }
 static void runLine(const char* l, uint32_t now) {
@@ -383,6 +387,8 @@ static void runChar(char c, uint32_t now) {
     case 'y': imuInvY = !imuInvY; Serial.printf("invY=%d\n", imuInvY); break;
     case 's': imuSwap = !imuSwap; Serial.printf("swapXY=%d\n", imuSwap); break;
     case 'r': { int t = rotRight; rotRight = rotLeft; rotLeft = t; Serial.printf("landscape rotations: right=%d left=%d\n", rotRight, rotLeft); if (mode == M_MUSIC || mode == M_FOCUS) startMode(mode, now); break; }
+    case 'd': statsOn = !statsOn; Serial.println(statsOn ? "stats on" : "stats off"); break;
+    case 'i': tft.init(); startMode(mode, now); Serial.println("TFT re-initialised"); break;
     case 'h': help(); break;
     default: break;
   }
@@ -442,6 +448,7 @@ void loop() {
   focus::tick(now);                                        // the timer keeps running (and rings) in every mode
   if (mode != M_BUDDY) gShake = false;
 
+  uint32_t t0 = micros();
   switch (mode) {
     case M_HOME:  home::frame(now, dt);  break;
     case M_MUSIC: music::frame(now, dt); break;
@@ -449,5 +456,16 @@ void loop() {
     case M_BUDDY: buddy::frame(now, dt); break;
   }
   drawToast(now);
+  uint32_t t1 = micros();
   fb.pushSprite(0, 0);
+  uint32_t t2 = micros();
+
+  // `d` on the serial monitor: one line every 2 s, so a "frozen" or black screen can be told apart from a stuck loop
+  static uint32_t statT = 0, statFrames = 0, drawMax = 0, pushMax = 0;
+  statFrames++; if (t1 - t0 > drawMax) drawMax = t1 - t0; if (t2 - t1 > pushMax) pushMax = t2 - t1;
+  if (now - statT >= 2000) {
+    if (statsOn) Serial.printf("stats: mode=%s rot=%d fb=%dx%d fps=%.1f draw_max=%luus push_max=%luus heap=%u min_heap=%u apds=%d\n", MODE_NAME[mode], rotationFor(mode), fb.width(), fb.height(),
+                               statFrames * 1000.0f / (now - statT + 1), (unsigned long)drawMax, (unsigned long)pushMax, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (int)apdsOk);
+    statT = now; statFrames = 0; drawMax = 0; pushMax = 0;
+  }
 }

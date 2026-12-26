@@ -37,7 +37,7 @@ static uint32_t flashUntil[3] = {0, 0, 0};          // button press feedback: 0 
 static uint16_t barCol[20];
 static float    barH[25], barCap[25];
 
-static uint32_t buzzOffAt = 0; static int lastStep = -1;
+[[maybe_unused]] static uint32_t buzzOffAt = 0; static int lastStep = -1;
 
 // ---------------------------------------------------------------- controls
 static void flash(int b) { flashUntil[b] = millis() + 160; }

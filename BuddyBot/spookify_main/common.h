@@ -11,7 +11,7 @@ constexpr uint8_t PIN_DHT    = 26;   // DHT11 data
 constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared with the APDS-9960 (0x39)
 
 // ---- tuning you may want to change on the real hardware ----
-#define USE_BUZZER 1                 // 0 = everything silent
+#define USE_BUZZER 0                 // 0 = everything silent (off by default: the user's hardware sessions ran silent, the buzzer + TFT share a weak USB supply)
 // MPU6050 pose detection. The reliable way is the four-pose calibration (serial C0..C3, see README): the bot
 // remembers the gravity vector of each pose, whatever way round the MPU6050 is soldered. Until a pose is
 // calibrated, the NOMINAL axes below are used for it (X points to the right of the screen, Y to the top, when
@@ -32,6 +32,8 @@ constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared 
 // mapped to (the pose -> mode table is in spookify_main.ino). If a landscape screen shows upside-down, serial r swaps 1 <-> 3.
 #define ROT_TILT_RIGHT 3             // Music (landscape)
 #define ROT_TILT_LEFT  1             // Focus (landscape)
+#define ROT_PORTRAIT   2             // Clock and Buddy (portrait). Hardware finding: 0 showed the clock upside-down on the real panel, 2 is right
+#define GESTURE_COOLDOWN_MS 500      // ignore a repeated swipe for this long (one hand wave can report several)
 // APDS-9960 swipe mapping, seen from the sensor's own axes. In Music mode the bot lies on its side, so the
 // sensor's UP/DOWN are the swipes you make left/right in front of the screen. Swap them if next/back feel reversed.
 #define GESTURE_NEXT   APDS9960_UP

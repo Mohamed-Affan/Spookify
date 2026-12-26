@@ -329,3 +329,9 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 ## License
 
 See [LICENSE](LICENSE).
+
+### Debugging a black or frozen screen (serial, 115200, Newline)
+
+- `d` prints a stats line every 2 s: mode, rotation, frame buffer size, fps, worst draw / push time, free heap. If it keeps printing with a sane fps while the TFT is black, the loop is fine and the problem is the display link; if it stops, the loop is stuck.
+- `i` re-initialises the TFT and redraws the current mode. If the picture comes back, the panel lost its settings (power / wiring), not the firmware.
+- Defaults changed after the user's hardware tests on the `chatgpt` branch: Clock and Buddy use TFT rotation 2 (0 was upside-down on the real panel), the buzzer is off (`USE_BUZZER 0` in `common.h`), and one wave over the APDS-9960 triggers at most one action per 0.5 s.
