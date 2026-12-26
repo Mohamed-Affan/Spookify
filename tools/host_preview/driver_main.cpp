@@ -60,6 +60,26 @@ int main(int argc,char**argv){
     float c15=cosf(15*3.14159f/180), s15=sinf(15*3.14159f/180);
     setPose(0,c15,s15); run(300); setPose(-c15*0.98f,0.17f,s15); run(1800); CHECK("right pose with a forward lean and 10 deg error still music", (int)mode==1);
     setPose(0,1,0); run(1800); CHECK("and upright again -> clock", (int)mode==0);
+  } else if(sc=="mpu_legacy"){
+    // a bot calibrated by the earlier `chatgpt`-branch firmware (NVS "spookify"/"imuCal") must keep its calibration; CX / c wipe it for good
+    LegacyCal L; memset(&L,0,sizeof L); L.magic=LEGACY_CAL_MAGIC; L.mask=0x0F;
+    const float R[4][3]={{0,0.98f,0.2f},{-0.97f,0.05f,0.2f},{0,-0.99f,0.1f},{0.98f,0,0.15f}};
+    for(int i=0;i<4;i++){ float l=sqrtf(R[i][0]*R[i][0]+R[i][1]*R[i][1]+R[i][2]*R[i][2]); L.pose[i]={R[i][0]/l,R[i][1]/l,R[i][2]/l}; }
+    { Preferences w; w.begin("spookify"); w.putBytes("imuCal",&L,sizeof L); w.end(); }
+    calLoad(); run(100);
+    CHECK("old blob imported: all four poses", poseSaved[0]&&poseSaved[1]&&poseSaved[2]&&poseSaved[3]);
+    CHECK("imported vector is unit length and matches", fabsf(len3(poseRef[1])-1)<0.001f && poseRef[1].x<-0.9f);
+    { Preferences r; r.begin("spkimu"); CHECK("copied into the new store", r.getUChar("ver",0)==1 && r.getBool("v2",false)); r.end(); }
+    { Preferences r; r.begin("spookify"); CHECK("old blob left in place", r.getBytes("imuCal",&L,sizeof L)==sizeof L); r.end(); }
+    setPose(R[1][0],R[1][1],R[1][2]); run(2500); CHECK("imported right pose -> music", (int)mode==1);
+    calLoad(); CHECK("a second boot still has all four", poseSaved[0]&&poseSaved[1]&&poseSaved[2]&&poseSaved[3]);
+    cmd("c"); run(100); CHECK("c clears the calibration", !poseSaved[0]&&!poseSaved[1]&&!poseSaved[2]&&!poseSaved[3]);
+    calLoad(); CHECK("and it does not come back at boot (old blob wiped too)", !poseSaved[0]&&!poseSaved[1]&&!poseSaved[2]&&!poseSaved[3]);
+    L.mask=0x05; { Preferences w; w.begin("spookify"); w.putBytes("imuCal",&L,sizeof L); w.end(); }
+    calLoad(); CHECK("partial old blob: only C0 and C2 imported", poseSaved[0]&&!poseSaved[1]&&poseSaved[2]&&!poseSaved[3]);
+    L.magic=0x1234; L.mask=0x0F; { Preferences w; w.begin("spkimu"); w.clear(); w.end(); } { Preferences w; w.begin("spookify"); w.putBytes("imuCal",&L,sizeof L); w.end(); }
+    calLoad(); CHECK("a blob with the wrong magic is ignored", !poseSaved[0]&&!poseSaved[1]&&!poseSaved[2]&&!poseSaved[3]);
+    cmd("CX"); run(100); CHECK("CX still works", !poseSaved[0]);
   } else if(sc=="mpu_calfail"){
     remove("prefs_mock.txt"); calLoad(); run(100);
     cmd("C0\n"); setPose(0,1); run(IMU_CAL_DELAY_MS+100);                          // movement while measuring

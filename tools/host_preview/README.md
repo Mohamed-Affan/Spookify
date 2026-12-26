@@ -62,5 +62,6 @@ MPU6050 scenarios (self-checking: they print `[PASS]`/`[FAIL]` lines and exit 1 
 ../driver_main mpu_noise      # heavy noise, carrying/swinging, slow quarter turn, 180 degree turn: no false switches
 ../driver_main mpu_hyst       # hovering around 45 degrees, hysteresis
 ../driver_main mpu_recover    # cable pulled, chip power-cycled, failed reads
+../driver_main mpu_legacy     # old chatgpt-branch NVS blob imported, c / CX wipe it, bad magic ignored
 ../driver_main serial_cmds    # every older serial command still works
 ```

@@ -58,6 +58,11 @@ enum Mode : uint8_t { M_HOME, M_MUSIC, M_FOCUS, M_BUDDY };
 enum Orient : uint8_t { O_NONE, O_UP, O_RIGHT, O_DOWN, O_LEFT };
 enum CalState : uint8_t { CAL_IDLE, CAL_WAIT, CAL_SAMPLE };
 struct V3 { float x, y, z; };
+// calibration blob written by the earlier firmware on the `chatgpt` branch (NVS namespace "spookify", key "imuCal"); kept readable so a
+// bot that was already calibrated with it does not have to be calibrated again. Layout must match that firmware exactly.
+struct LegacyVec { float x, y, z; };
+struct LegacyCal { uint32_t magic; uint8_t mask; LegacyVec pose[4]; };
+static const uint32_t LEGACY_CAL_MAGIC = 0x53504F4F;
 static const char* const MODE_NAME[] = {"clock", "music", "focus", "buddy"};
 static Mode   mode = M_HOME;
 static Orient stableOrient = O_NONE;
@@ -166,6 +171,19 @@ static V3 nominalRef(int slot) {                         // used for a pose that
 static bool refValid(const V3& v) { float l = len3(v); return isfinite(v.x) && isfinite(v.y) && isfinite(v.z) && l > 0.8f && l < 1.2f; }
 static inline void nvsKey(char* k, char c, int i) { k[0] = c; k[1] = (char)('0' + i); k[2] = 0; }   // "x0" .. "z3"
 static void calResetRefs() { for (int i = 0; i < 4; i++) { poseRef[i] = nominalRef(i); poseSaved[i] = false; } }
+static void calSaveSlot(int i);                          // defined below
+static bool calImportLegacy() {                         // old `chatgpt`-branch blob -> poseRef[] (read only; the old data is left in flash)
+  LegacyCal L; size_t n = 0;
+  if (prefs.begin("spookify", true)) { n = prefs.getBytes("imuCal", &L, sizeof(L)); prefs.end(); }
+  if (n != sizeof(L) || L.magic != LEGACY_CAL_MAGIC || (L.mask & 0xF0)) return false;
+  bool any = false;
+  for (int i = 0; i < 4; i++) {
+    if (!(L.mask & (1u << i))) continue;
+    V3 v = {L.pose[i].x, L.pose[i].y, L.pose[i].z};
+    if (refValid(v)) { poseRef[i] = unit3(v); poseSaved[i] = true; any = true; }
+  }
+  return any;
+}
 static void calLoad() {
   calResetRefs();
   if (!prefs.begin("spkimu", false)) { Serial.println("NVS not available: calibration will not be remembered"); return; }
@@ -176,6 +194,10 @@ static void calLoad() {
       if (refValid(v)) { poseRef[i] = unit3(v); poseSaved[i] = true; }
     }
   prefs.end();
+  if (!poseSaved[0] && !poseSaved[1] && !poseSaved[2] && !poseSaved[3] && calImportLegacy()) {   // nothing of ours yet: adopt the old calibration
+    for (int i = 0; i < 4; i++) if (poseSaved[i]) calSaveSlot(i);
+    Serial.println("MPU calibration imported from the earlier firmware (namespace spookify/imuCal)");
+  }
 }
 static void calSaveSlot(int i) {
   if (!prefs.begin("spkimu", false)) { Serial.println("NVS not available: calibration NOT saved to flash"); return; }
@@ -188,6 +210,7 @@ static void calSaveSlot(int i) {
 }
 static void calClearAll() {
   if (prefs.begin("spkimu", false)) { prefs.clear(); prefs.end(); }
+  if (prefs.begin("spookify", false)) { prefs.remove("imuCal"); prefs.end(); }   // deliberate reset only: the old blob would come back at boot otherwise
   calResetRefs(); calState = CAL_IDLE;
 }
 static void calStatus() {
@@ -305,8 +328,8 @@ static void imuPoll(uint32_t now) {
   if (imuDebug && now >= nextDbg) {
     nextDbg = now + 500;
     Serial.printf("imu a=(%.2f,%.2f,%.2f) |a|=%.2f  f=(%.2f,%.2f,%.2f) motion=%.3f still=%d\n", v.x, v.y, v.z, imuMag, imuF.x, imuF.y, imuF.z, imuMotion, imuStill);
-    Serial.printf("    dots up=%.2f right=%.2f down=%.2f left=%.2f  best=%s(%.2f) cand=%s hold=%ums stable=%s mode=%s\n", imuDots[0], imuDots[1], imuDots[2], imuDots[3],
-                  POSE_NAME[best], imuDots[best], cand < 0 ? "none" : POSE_NAME[cand], (unsigned)(cand < 0 ? 0 : now - imuCandSince), stableOrient == O_NONE ? "none" : POSE_NAME[stableOrient - 1], MODE_NAME[mode]);
+    Serial.printf("    dots up=%.2f right=%.2f down=%.2f left=%.2f  best=%s(%.2f) margin=%.2f cand=%s hold=%ums stable=%s mode=%s\n", imuDots[0], imuDots[1], imuDots[2], imuDots[3],
+                  POSE_NAME[best], imuDots[best], imuDots[best] - second, cand < 0 ? "none" : POSE_NAME[cand], (unsigned)(cand < 0 ? 0 : now - imuCandSince), stableOrient == O_NONE ? "none" : POSE_NAME[stableOrient - 1], MODE_NAME[mode]);
     Serial.printf("    cal=[%c %c %c %c] state=%d  i2c_errors=%u  who=0x%02X  fixes: swap=%d invX=%d invY=%d\n", poseSaved[0] ? 'Y' : '-', poseSaved[1] ? 'Y' : '-', poseSaved[2] ? 'Y' : '-', poseSaved[3] ? 'Y' : '-',
                   (int)calState, (unsigned)imuErrors, mpuWho, imuSwap, imuInvX, imuInvY);
   }
@@ -334,7 +357,7 @@ static void help() {
   Serial.println("  T0830 set time   F30 focus minutes   M0..M3 force mode (0 clock 1 music 2 focus 3 buddy)");
   Serial.println("  n / p / space  next / back / play-pause (music)     m  mute buzzer");
   Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (clock)  C1 right-side-down (music)  C2 upside-down (focus)  C3 left-side-down (buddy)");
-  Serial.println("               send it, then put the bot in that pose within 4 s and hold still.   C? = show calibration   CX = clear it");
+  Serial.println("               send it, then put the bot in that pose within 4 s and hold still.   C? = show calibration   CX or c = clear it");
   Serial.println("  o  stream MPU readings (toggle)     r  swap the two landscape rotations");
   Serial.println("  x y s  flip X / flip Y / swap XY (only for poses that are NOT calibrated; recalibrate after using them)");
 }
@@ -347,12 +370,13 @@ static void runLine(const char* l, uint32_t now) {
     if (l[1] >= '0' && l[1] <= '3' && l[2] == 0) calStart(l[1] - '0', now);
     else if (l[1] == '?' ) calStatus();
     else if ((l[1] == 'X' || l[1] == 'x') && l[2] == 0) { calClearAll(); Serial.println("calibration cleared (nominal axes in use)"); }
-    else Serial.println("use C0 C1 C2 C3 (calibrate a pose), C? (status) or CX (clear)");
+    else Serial.println("use C0 C1 C2 C3 (calibrate a pose), C? (status) or CX / c (clear)");
   }
 }
 static void runChar(char c, uint32_t now) {
   switch (c) {
     case 'n': case 'p': case ' ': if (mode == M_MUSIC) music::command(c); else Serial.println("(music commands only work in music mode)"); break;
+    case 'c': calClearAll(); Serial.println("calibration cleared (nominal axes in use)"); break;
     case 'm': gMuted = !gMuted; if (gMuted) buzzTone(0); Serial.println(gMuted ? "muted" : "buzzer on"); break;
     case 'o': imuDebug = !imuDebug; break;
     case 'x': imuInvX = !imuInvX; Serial.printf("invX=%d (affects uncalibrated poses; recalibrate calibrated ones)\n", imuInvX); break;

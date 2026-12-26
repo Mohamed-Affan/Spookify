@@ -66,7 +66,7 @@ The bot remembers how gravity looks in each of the four poses, so it works howev
 1. Send `C0`. Within 4 s stand the bot upright and hold it still. After about 2 s it prints `C0 saved` (and a short chirp + "cal saved" on screen).
 2. Send `C1`, turn the bot so its right side is down, hold still. 3. `C2`: upside-down. 4. `C3`: left side down.
 5. After the fourth it prints the geometry check (upright vs upside-down should be -1.00, right vs left -1.00, upright vs right 0.00). A warning means one pose was held crooked: redo that `Cn`.
-- `C?` shows what is calibrated, `CX` clears everything (falls back to the nominal axes: X right, Y up).
+- `C?` shows what is calibrated, `CX` (or just `c`) clears everything (falls back to the nominal axes: X right, Y up). A bot that was already calibrated with the earlier `chatgpt`-branch firmware keeps that calibration: on first boot it is imported automatically from the old NVS entry (`spookify` / `imuCal`) into the new store. `CX` / `c` wipe both.
 - A calibration is rejected (nothing saved) if the bot moved, gravity doesn't read about 1 g, or the pose looks the same as another one already saved.
 - While a `Cn` is running, mode switching is paused so turning the bot into the pose doesn't switch modes.
 - `o` streams the live readings every 0.5 s: raw vector, filtered vector, how still it is, the match (dot product, 1.00 = perfect) with each of the four poses, the candidate pose and how long it has been held, the stored calibration, I2C error count and WHO_AM_I.
