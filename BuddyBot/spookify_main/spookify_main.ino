@@ -31,6 +31,9 @@
 #include <Adafruit_APDS9960.h>
 #include <Preferences.h>
 #include <math.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
 
 #include "common.h"
 #include "home_assets.h"
@@ -396,6 +399,7 @@ static void apdsPoll(uint32_t now) {            // swipes are only used in Music
 static void help() {
   Serial.println("commands (line ending Newline):");
   Serial.println("  T0830 set time   F30 focus minutes   M0..M3 force mode (0 clock 1 music 2 focus 3 buddy)");
+  Serial.println("  BLE: connect to Spookify and write YYYY-MM-DD HH:MM:SS to its time characteristic.");
   Serial.println("  n / p / space  next / back / play-pause (music)     m  mute buzzer");
   Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (clock)  C1 right-side-down (music)  C2 upside-down (focus)  C3 left-side-down (buddy)");
   Serial.println("               send it, then put the bot in that pose within 4 s and hold still.   C? = show calibration   CX or c = clear it");
