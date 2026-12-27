@@ -11,7 +11,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 | # | Feature | Status |
 |---|---------|--------|
 | 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
-| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Clock, right-side-down = Music, upside-down = Focus / Stopwatch, left-side-down = Desk Buddy | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
+| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Clock, right-side-down = Music, upside-down = Desk Buddy, left-side-down = Focus / Stopwatch | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
 | 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date + day sync written in the separate `home_ble_v1` sketch (not hardware-tested); now-playing and notifications planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
 | 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
@@ -21,7 +21,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 
 ### Modes (`BuddyBot/spookify_main`)
 
-Hold the bot in the position shown and it switches by itself. The MPU6050 must see the same pose, standing still, for 0.7 s, so bumps, carrying and shakes don't switch it; lying flat does nothing. **Calibrate the four poses once (below).** A short label with the mode name pops up at the bottom.
+Hold the bot in the position shown and it switches by itself. The MPU6050 must see the same pose, standing still, for 0.3 s, so bumps, carrying and shakes don't switch it; lying flat does nothing. **Calibrate the four poses once (below).** A short label with the mode name pops up at the bottom.
 
 | Bot position | Mode | Screen |
 |--------------|------|--------|
@@ -30,7 +30,7 @@ Hold the bot in the position shown and it switches by itself. The MPU6050 must s
 | `C2` Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape design |
 | `C3` Left-side-down (turned 90° counter-clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
 
-The table is `POSE_MODE` in `spookify_main.ino`. Each mode keeps its own screen rotation and size (Clock 0, Music 3, Focus 1, Buddy 2, set in `common.h`), so every mode renders correctly in whichever pose it is mapped to. **Heads-up:** the panel is portrait, so Focus (a landscape design) is only readable when the bot is turned 90° and Buddy (a portrait design) only when it is upright or upside-down. With this mapping Focus is drawn sideways when the bot is upside-down and Buddy sideways when it is left-side-down. Swapping the last two entries of `POSE_MODE` (Focus on `C3`, Buddy on `C2`) fixes that.
+The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Clock, `C1` right-side-down = Music, `C2` upside-down = Desk Buddy, `C3` left-side-down = Focus. Each mode keeps its own screen rotation and size (set in `common.h`: Clock 2, Music 1, Focus 3, Buddy 0), so every mode is readable from your side in its pose: Buddy is the Clock turned 180°, Focus is the landscape screen turned the other way from Music. If a landscape screen is upside-down, send `r`. Switching is quick: pose held still for 0.3 s (`POSE_DWELL_MS`), 0.25 s between switches (`POSE_GAP_MS`), 60 ms smoothing (`IMU_TAU_MS`); raise these in `common.h` if a shake ever switches the mode by accident. If you calibrated before 2026-12-27, send `C2` and `C3` again: their meaning swapped.
 
 **Touch (TTP223) per mode**
 
@@ -64,7 +64,7 @@ The table is `POSE_MODE` in `spookify_main.ino`. Each mode keeps its own screen 
 
 The bot remembers how gravity looks in each of the four poses, so it works however the MPU6050 is soldered. Serial monitor at 115200, line ending *Newline*:
 1. Send `C0`. Within 4 s stand the bot upright and hold it still. After about 2 s it prints `C0 saved` (and a short chirp + "cal saved" on screen).
-2. Send `C1`, turn the bot so its right side is down, hold still. 3. `C2`: upside-down. 4. `C3`: left side down.
+2. Send `C1`, turn the bot so its right side is down, hold still. 3. `C2`: upside-down (Buddy). 4. `C3`: left side down (Focus).
 5. After the fourth it prints the geometry check (upright vs upside-down should be -1.00, right vs left -1.00, upright vs right 0.00). A warning means one pose was held crooked: redo that `Cn`.
 - `C?` shows what is calibrated, `CX` (or just `c`) clears everything (falls back to the nominal axes: X right, Y up). A bot that was already calibrated with the earlier `chatgpt`-branch firmware keeps that calibration: on first boot it is imported automatically from the old NVS entry (`spookify` / `imuCal`) into the new store. `CX` / `c` wipe both.
 - A calibration is rejected (nothing saved) if the bot moved, gravity doesn't read about 1 g, or the pose looks the same as another one already saved.
@@ -336,3 +336,6 @@ See [LICENSE](LICENSE).
 - `d` prints a stats line every 2 s: mode, rotation, frame buffer size, fps, worst draw / push time, free heap. If it keeps printing with a sane fps while the TFT is black, the loop is fine and the problem is the display link; if it stops, the loop is stuck.
 - `i` re-initialises the TFT and redraws the current mode. If the picture comes back, the panel lost its settings (power / wiring), not the firmware.
 - Defaults changed after the user's hardware tests on the `chatgpt` branch: Clock and Buddy use TFT rotation 2 (0 was upside-down on the real panel), the buzzer is off (`USE_BUZZER 0` in `common.h`), and one wave over the APDS-9960 triggers at most one action per 0.5 s.
+
+## Wokwi simulation
+See `wokwi/README.md`: circuit diagram + firmware simulation (ILI9341 stands in for the ST7735, DHT11 simulated as DHT22, touch as a push button). Untested until built once in VS Code.

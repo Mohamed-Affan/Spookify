@@ -5,12 +5,12 @@
 //
 //      C0 upright .............. CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
 //      C1 right-side-down ...... MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
-//      C2 upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape design)
-//      C3 left-side-down ....... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait design)
+//      C2 upside-down .......... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait design)
+//      C3 left-side-down ....... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape design)
 //
 //  The mapping is the table POSE_MODE below. CALIBRATE once: send C0, C1, C2, C3 on the serial monitor, putting the bot
 //  in each pose (and holding it still) when asked. The vectors are stored in flash. Without calibration the nominal
-//  axes are used (X right, Y up). A pose must be held, still, for 0.7 s before the mode switches, so bumps, carrying
+//  axes are used (X right, Y up). A pose must be held, still, for 0.3 s before the mode switches, so bumps, carrying
 //  and shakes never switch it. Laying the bot flat does nothing. Each mode keeps its own screen rotation / size.
 //
 //  Touch (TTP223), per mode  - see the header of each *_mode.h for the full list
@@ -70,10 +70,11 @@ static int    rotRight = ROT_TILT_RIGHT, rotLeft = ROT_TILT_LEFT;
 static bool   statsOn = false;
 static bool   imuSwap = IMU_SWAP_XY, imuInvX = IMU_INV_X, imuInvY = IMU_INV_Y, imuDebug = false, apdsOk = false;
 
-static int rotationFor(Mode m) { return (m == M_HOME || m == M_BUDDY) ? ROT_PORTRAIT : m == M_MUSIC ? rotRight : rotLeft; }
-// Pose -> mode (the required mapping): C0 upright = Clock, C1 right-side-down = Music, C2 upside-down = Focus,
-// C3 left-side-down = Buddy. To change it, edit this table only.
-static const Mode POSE_MODE[4] = { M_HOME, M_MUSIC, M_FOCUS, M_BUDDY };
+static int rotationFor(Mode m) { return m == M_HOME ? ROT_PORTRAIT : m == M_BUDDY ? ROT_UPSIDE : m == M_MUSIC ? rotRight : rotLeft; }
+// Pose -> mode (user's request 2026-12-27): C0 upright = Clock, C1 right-side-down = Music, C2 upside-down (180 deg) =
+// Buddy (the talking Mimikyu, the only screen that reacts to touch like that), C3 left-side-down = Focus.
+// To change it, edit this table only.
+static const Mode POSE_MODE[4] = { M_HOME, M_MUSIC, M_BUDDY, M_FOCUS };
 static Mode modeFor(Orient o) { return (o >= O_UP && o <= O_LEFT) ? POSE_MODE[o - 1] : M_HOME; }
 
 static void startMode(Mode m, uint32_t now) {

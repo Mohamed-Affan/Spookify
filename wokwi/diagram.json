@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "author": "Spookify",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-ili9341", "id": "tft", "top": -200, "left": 260, "attrs": {} },
+    { "type": "wokwi-mpu6050", "id": "mpu", "top": 130, "left": 300, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht", "top": -150, "left": -140, "attrs": { "temperature": "24", "humidity": "55" } },
+    { "type": "wokwi-pushbutton", "id": "touch", "top": 250, "left": -120, "attrs": { "color": "blue", "label": "TTP223" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 330, "left": -120, "attrs": { "value": "10000" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 230, "left": 120, "attrs": { "volume": "0.1" } }
+  ],
+  "connections": [
+    [ "esp:5",   "tft:CS",   "green",  [ "h0" ] ],
+    [ "esp:14",  "tft:RST",  "orange", [ "h0" ] ],
+    [ "esp:27",  "tft:D/C",  "purple", [ "h0" ] ],
+    [ "esp:23",  "tft:MOSI", "blue",   [ "h0" ] ],
+    [ "esp:18",  "tft:SCK",  "yellow", [ "h0" ] ],
+    [ "esp:3V3", "tft:VCC",  "red",    [ "v0" ] ],
+    [ "esp:3V3", "tft:LED",  "red",    [ "v0" ] ],
+    [ "esp:GND.2", "tft:GND", "black", [ "v0" ] ],
+
+    [ "esp:21",  "mpu:SDA",  "green",  [ "h0" ] ],
+    [ "esp:22",  "mpu:SCL",  "yellow", [ "h0" ] ],
+    [ "esp:3V3", "mpu:VCC",  "red",    [ "v0" ] ],
+    [ "esp:GND.2", "mpu:GND", "black", [ "v0" ] ],
+
+    [ "esp:26",  "dht:SDA",  "green",  [ "h0" ] ],
+    [ "esp:3V3", "dht:VCC",  "red",    [ "v0" ] ],
+    [ "esp:GND.1", "dht:GND", "black", [ "v0" ] ],
+
+    [ "esp:3V3", "touch:1.l", "red",   [ "v0" ] ],
+    [ "touch:2.r", "esp:33", "green",  [ "v0" ] ],
+    [ "touch:2.r", "r1:1",   "green",  [ "v0" ] ],
+    [ "r1:2", "esp:GND.1",   "black",  [ "v0" ] ],
+
+    [ "esp:25",  "bz:2",     "green",  [ "h0" ] ],
+    [ "esp:GND.1", "bz:1",   "black",  [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

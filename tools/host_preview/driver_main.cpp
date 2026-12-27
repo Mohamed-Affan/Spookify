@@ -22,13 +22,13 @@ int main(int argc,char**argv){
   std::string sc = argc>1?argv[1]:"modes";
   if(sc!="mpu_boot") remove("prefs_mock.txt");   // a fresh "flash" for every scenario except the reboot test
   g_ms=1000; setup(); run(2000);   // let the first stable pose settle before forcing modes
-  if(sc=="modes"){   // nominal axes (no calibration): C0 up -> clock, C1 right -> music, C2 upside-down -> focus, C3 left -> buddy
+  if(sc=="modes"){   // nominal axes (no calibration): C0 up -> clock, C1 right -> music, C2 upside-down -> buddy, C3 left -> focus
     run(1500); dump("m0_up"); CHECK("up -> clock", (int)mode==0);
     pose(-1,0); dump("m1_right"); CHECK("right-side-down -> music", (int)mode==1); CHECK("music rotation 1 (was 3: upside-down on the real panel), 160x128", g_rot==1 && gW==160 && gH==128);
     pose(0,1);  dump("m2_up_again"); CHECK("up again -> clock", (int)mode==0); CHECK("clock rotation 2 (portrait, right way up on the real panel), 128x160", g_rot==2 && gW==128 && gH==160);
-    pose(1,0);  dump("m3_left"); CHECK("left-side-down -> buddy", (int)mode==3); CHECK("buddy rotation 2, 128x160", g_rot==2 && gW==128 && gH==160);
-    pose(0,-1); dump("m4_down"); CHECK("upside-down -> focus", (int)mode==2); CHECK("focus rotation 1, 160x128", g_rot==1 && gW==160 && gH==128);
-    pose(0,0,1); run(1000); CHECK("flat on the desk changes nothing", (int)mode==2);
+    pose(1,0);  dump("m3_left"); CHECK("left-side-down -> focus", (int)mode==2); CHECK("focus rotation 3 (was 1: upside-down on the real panel), 160x128", g_rot==3 && gW==160 && gH==128);
+    pose(0,-1); dump("m4_down"); CHECK("upside-down -> buddy", (int)mode==3); CHECK("buddy rotation 0 (clock turned 180), 128x160", g_rot==0 && gW==128 && gH==160);
+    pose(0,0,1); run(1000); CHECK("flat on the desk changes nothing", (int)mode==3);
     pose(0,1);  CHECK("back upright -> clock", (int)mode==0);
     // a swing must not switch the mode
     g_ax=-1; g_ay=0; run(300); g_ax=-0.2; g_ay=1.4; run(200); g_ax=-1; g_ay=0; run(300); g_ax=0; g_ay=1; run(1500); CHECK("a wobble changes nothing", (int)mode==0);
@@ -54,8 +54,8 @@ int main(int argc,char**argv){
       }
     } else if(sc=="mpu_boot"){ run(100); CHECK("all four poses loaded from flash", poseSaved[0]&&poseSaved[1]&&poseSaved[2]&&poseSaved[3]); }
     // use every pose, in a shuffled order, a bit off-square (15 degrees forward lean, 10 degrees sideways error)
-    struct Q{float x,y,z; int mode; const char* n;} q[]={ {0,1,0,0,"upright"},{-1,0,0,1,"right-side-down"},{0,-1,0,2,"upside-down"},{1,0,0,3,"left-side-down"},
-                                                           {0,-1,0,2,"upside-down (again)"},{0,1,0,0,"upright (again)"},{1,0,0,3,"left-side-down (again)"},{-1,0,0,1,"right-side-down (again)"} };
+    struct Q{float x,y,z; int mode; const char* n;} q[]={ {0,1,0,0,"upright"},{-1,0,0,1,"right-side-down"},{0,-1,0,3,"upside-down"},{1,0,0,2,"left-side-down"},
+                                                           {0,-1,0,3,"upside-down (again)"},{0,1,0,0,"upright (again)"},{1,0,0,2,"left-side-down (again)"},{-1,0,0,1,"right-side-down (again)"} };
     for(auto& t:q){ setPose(t.x,t.y,t.z); run(1800); char w[64]; snprintf(w,sizeof w,"%s -> %s",t.n,MODE_NAME[t.mode]); CHECK(w,(int)mode==t.mode); }
     float c15=cosf(15*3.14159f/180), s15=sinf(15*3.14159f/180);
     setPose(0,c15,s15); run(300); setPose(-c15*0.98f,0.17f,s15); run(1800); CHECK("right pose with a forward lean and 10 deg error still music", (int)mode==1);
@@ -118,7 +118,7 @@ int main(int argc,char**argv){
     CHECK("slow quarter turn -> music, one switch", (int)mode==1 && switches==s1+1);
     // a 180 degree turn from right-side-down to left-side-down, passing through upside-down in 1.5 s
     s1=switches; for(int k=0;k<=150;k++){ float a=1.5708f+k/150.0f*3.14159f; g_ax=-sinf(a); g_ay=cosf(a); run(10); } run(2500);
-    CHECK("half turn to the opposite side (right -> left) -> buddy, one switch, no flicker through clock/focus", (int)mode==3 && switches==s1+1);
+    CHECK("half turn to the opposite side (right -> left) -> focus, one switch, no flicker through clock/buddy", (int)mode==2 && switches==s1+1);
   } else if(sc=="mpu_hyst"){
     remove("prefs_mock.txt"); calLoad(); g_noise=0.02f; setPose(0,1); run(2500); int sw0=switches;
     // hover around 45 degrees between upright and right-side-down, with +-6 degree jitter: no pose change

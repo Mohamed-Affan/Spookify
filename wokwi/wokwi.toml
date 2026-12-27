@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = '.pio/build/spookify/firmware.bin'
+elf = '.pio/build/spookify/firmware.elf'
