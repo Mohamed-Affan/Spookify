@@ -485,7 +485,7 @@ void loop() {
 
   gTouch = digitalRead(PIN_TOUCH) == HIGH;
   static bool touchWasDown = false;
-  if (gTouch && !touchWasDown) startSeq(S_CLICK); // beep once on touch press, not continuously while held
+  if (gTouch && !touchWasDown) touchBeep(now); // only sound: one short beep on each new touch press
   touchWasDown = gTouch;
   serialPoll(now);
   dhtPoll(now);
