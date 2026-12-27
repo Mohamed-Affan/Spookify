@@ -14,11 +14,95 @@ static inline uint16_t darken(uint16_t c) { return ((c & 0xF7DE) >> 1) + ((c & 0
 const uint16_t NAVY = rgb(14, 27, 57), CREAM = rgb(255, 250, 224);
 
 // ---------------------------------------------------------------- clock
-static uint32_t clkBaseSec = 0, clkBaseMs = 0;
-static void setClock(int h, int m, int s) { clkBaseSec = h * 3600UL + m * 60UL + s; clkBaseMs = millis(); }
-static uint32_t secOfDay() {
-  uint64_t el = (uint64_t)((millis() - clkBaseMs) * (double)TIME_SCALE) / 1000ULL;
-  return (uint32_t)((clkBaseSec + el) % 86400UL);
+// BLE time sync: phone sends its local date/time; ESP32 keeps it using millis().
+static uint64_t clkBaseSec = 0; static uint32_t clkBaseMs = 0; static bool timeSynced = false;
+static uint64_t nowSec() { return clkBaseSec + (uint64_t)((millis() - clkBaseMs) * (double)TIME_SCALE) / 1000ULL; }
+static uint32_t secOfDay() { return (uint32_t)(nowSec() % 86400ULL); }
+static void setClock(int h, int m, int s) {
+  uint64_t day = nowSec() / 86400ULL;
+  clkBaseSec = day * 86400ULL + h * 3600UL + m * 60UL + s; clkBaseMs = millis();
+}
+static int64_t daysFromCivil(int y, int m, int d) {
+  y -= m <= 2; int64_t era = (y >= 0 ? y : y - 399) / 400;
+  unsigned yoe = (unsigned)(y - era * 400);
+  unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + (int64_t)doe - 719468;
+}
+static void civilFromDays(int64_t z, int& y, int& m, int& d) {
+  z += 719468; int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+  unsigned doe = (unsigned)(z - era * 146097);
+  unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  y = (int)(yoe + era * 400);
+  unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+  d = (int)(doy - (153 * mp + 2) / 5 + 1); m = (int)(mp < 10 ? mp + 3 : mp - 9); y += (m <= 2);
+}
+static bool setDateTime(int Y, int Mo, int D, int h, int mi, int sec) {
+  if (Y < 2020 || Y > 2099 || Mo < 1 || Mo > 12 || D < 1 || D > 31 || h < 0 || h > 23 || mi < 0 || mi > 59 || sec < 0 || sec > 59) return false;
+  int yy, mm, dd; int64_t days = daysFromCivil(Y, Mo, D); civilFromDays(days, yy, mm, dd);
+  if (yy != Y || mm != Mo || dd != D) return false;
+  clkBaseSec = (uint64_t)days * 86400ULL + h * 3600UL + mi * 60UL + sec;
+  clkBaseMs = millis(); timeSynced = true; return true;
+}
+static void keepClockFresh() {
+  uint32_t elapsed = (millis() - clkBaseMs) / 1000;
+  if (TIME_SCALE == 1.0f && elapsed >= 3600) { clkBaseSec += elapsed; clkBaseMs += elapsed * 1000UL; }
+}
+#define SPK_BLE_SERVICE_UUID "5b8d0001-6e1a-4c3b-9f0e-7a1d2c3b4e5f"
+#define SPK_BLE_TIME_UUID    "5b8d0002-6e1a-4c3b-9f0e-7a1d2c3b4e5f"
+static volatile bool bleConnected = false, blePending = false;
+static char blePendingText[40]; static volatile size_t blePendingLen = 0;
+class SpookifyBleServerCallbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer*) override { bleConnected = true; }
+  void onDisconnect(BLEServer*) override { bleConnected = false; BLEDevice::startAdvertising(); }
+};
+class SpookifyBleTimeCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic* c) override {
+    auto value = c->getValue(); size_t n = value.length();
+    if (n >= sizeof(blePendingText)) n = sizeof(blePendingText) - 1;
+    memcpy(blePendingText, value.c_str(), n); blePendingText[n] = 0;
+    blePendingLen = n; blePending = true;
+  }
+};
+static void bleBegin() {
+  BLEDevice::init("Spookify");
+  BLEServer* server = BLEDevice::createServer();
+  server->setCallbacks(new SpookifyBleServerCallbacks());
+  BLEService* service = server->createService(SPK_BLE_SERVICE_UUID);
+  BLECharacteristic* timeChar = service->createCharacteristic(
+    SPK_BLE_TIME_UUID, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
+  timeChar->setCallbacks(new SpookifyBleTimeCallbacks());
+  service->start();
+  BLEAdvertising* advertising = BLEDevice::getAdvertising();
+  advertising->addServiceUUID(SPK_BLE_SERVICE_UUID); advertising->setScanResponse(true);
+  BLEDevice::startAdvertising();
+  Serial.println("BLE advertising as Spookify");
+}
+static void blePoll() {
+  if (!blePending) return;
+  char text[40]; size_t n = blePendingLen; memcpy(text, blePendingText, n + 1); blePending = false;
+  int Y, Mo, D, h, mi, sec; bool ok = false;
+  if (n >= 19) {
+    text[19] = 0;
+    if (sscanf(text, "%d-%d-%d %d:%d:%d", &Y, &Mo, &D, &h, &mi, &sec) == 6)
+      ok = setDateTime(Y, Mo, D, h, mi, sec);
+  } else if (n == 7) {
+    ok = setDateTime((uint8_t)text[0] | ((uint8_t)text[1] << 8),
+      (uint8_t)text[2], (uint8_t)text[3], (uint8_t)text[4], (uint8_t)text[5], (uint8_t)text[6]);
+  }
+  Serial.println(ok ? "BLE date/time synchronised" : "BLE time rejected: use YYYY-MM-DD HH:MM:SS");
+}
+static void drawBleIcon(uint32_t now) {
+  static const uint8_t BT[7] = {0b00100,0b00110,0b10101,0b01110,0b10101,0b00110,0b00100};
+  if (bleConnected) drawMask(BT, 5, 7, 119, 5, 1, rgb(110,180,255), NAVY);
+  else if ((now / 700) % 2 == 0) drawMask(BT, 5, 7, 119, 5, 1, rgb(190,190,205), NAVY);
+}
+static void drawDate() {
+  if (!timeSynced) return;
+  int y, m, d; civilFromDays((int64_t)(nowSec() / 86400ULL), y, m, d);
+  static const char* const months[] = {"jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"};
+  char line[16]; snprintf(line, sizeof(line), "%02d %s %04d", d, months[m-1], y);
+  drawText(line, 25, 22, CREAM, nullptr, true, NAVY);
 }
 
 // ---------------------------------------------------------------- time-of-day look
@@ -349,11 +433,13 @@ static void init() {        // once, at boot
   for (int i = 0; i < NSTARS; i++) { starX[i] = 2 + rnd() % 124; starY[i] = 2 + rnd() % 54; starPh[i] = rnd(); }
   for (int i = 0; i < NSHIM; i++) { shimX[i] = 4 + rnd() % 120; shimY[i] = 82 + rnd() % 9; }
   pet.x = 66; pet.fy = 134; pet.tx = pet.x; pet.ty = pet.fy;
+  bleBegin();
 }
 static void enter(uint32_t now) {
   (void)now; lastLook = 0xFFFFFFFF; curMood = -1; touchDown = false; holdFired = true;   // ignore a press that was already down
 }
 static void frame(uint32_t now, float dt) {
+  blePoll(); keepClockFresh();
   uint32_t sod = secOfDay();
   float hour = sod / 3600.0f;
   handleTouch(now, sod);
@@ -373,6 +459,8 @@ static void frame(uint32_t now, float dt) {
   drawLand(now);
   drawPet(now);
   updateDrawParts(dt, true, now);
+  drawDate();
+  drawBleIcon(now);
   drawClock(sod);
   drawTemp();
   drawHumidity();
