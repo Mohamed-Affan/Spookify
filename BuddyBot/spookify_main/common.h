@@ -37,7 +37,7 @@ constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared 
 // rotation 1 or 3). Each mode keeps its own framebuffer size, so every mode renders correctly whichever pose it is
 // mapped to (the pose -> mode table is in spookify_main.ino). If a landscape screen shows upside-down, serial r swaps 1 <-> 3.
 #define ROT_TILT_RIGHT 3             // Music (landscape). Was 3, which showed Music upside-down on the user's real panel; `r` on the serial monitor swaps the two landscape rotations
-#define ROT_TILT_LEFT  3             // Focus (landscape). Was 1, which showed Focus upside-down on the user's real panel (2026-12-27); `r` swaps 1 <-> 3
+#define ROT_TILT_LEFT  1             // Focus (landscape). Matches the code the user flashed (spookify_main3.zip); `r` on the serial monitor swaps 1 <-> 3 if Focus is upside-down
 #define ROT_PORTRAIT   2             // Clock (portrait). Hardware finding: 0 showed the clock upside-down on the real panel, 2 is right
 #define ROT_UPSIDE     0             // Buddy (portrait), shown when the bot is upside-down: the clock's rotation turned 180 deg, so it reads upright from the user's side
 #define GESTURE_COOLDOWN_MS 500      // ignore a repeated swipe for this long (one hand wave can report several)

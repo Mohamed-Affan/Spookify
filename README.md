@@ -11,7 +11,7 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 | # | Feature | Status |
 |---|---------|--------|
 | 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
-| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Clock, right-side-down = Desk Buddy, upside-down = Focus / Stopwatch, left-side-down = Music | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
+| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Music, right-side-down = Desk Buddy, upside-down = Focus / Stopwatch, left-side-down = Clock | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
 | 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date + day sync written in the separate `home_ble_v1` sketch (not hardware-tested); now-playing and notifications planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
 | 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
@@ -26,11 +26,11 @@ Hold the bot in the position shown and it switches by itself. The MPU6050 must s
 | Bot position | Mode | Screen |
 |--------------|------|--------|
 | `C0` Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
-| `C1` Right-side-down (turned 90° clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
+| `C1` Right-side-down (turned 90° clockwise) | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
 | `C2` Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape design |
-| `C3` Left-side-down (turned 90° counter-clockwise) | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
+| `C3` Left-side-down (turned 90° counter-clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
 
-The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Clock, `C1` right-side-down = Desk Buddy, `C2` upside-down = Focus, `C3` left-side-down = Music. Rotations are per mode in `common.h` (Clock 2, Buddy 0, Focus 3, Music 3). **Heads-up:** Buddy and Clock are portrait designs and Focus / Music are landscape designs, so Clock is right way up when upright and Music is right way up when turned left, while Buddy is drawn sideways when turned right and Focus sideways when upside-down. If a landscape screen is upside-down, send `r`. The bot boots into Clock, then switches once the pose is stable (0.3 s, `POSE_DWELL_MS`). Calibration slots are poses, not modes.
+The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` right-side-down = Desk Buddy, `C2` upside-down = Focus, `C3` left-side-down = Clock. Rotations are per mode in `common.h` (Clock 2, Buddy 0, Focus 1, Music 3). **Heads-up:** Buddy and Clock are portrait designs and Focus / Music are landscape designs, so Music is drawn sideways when upright, Clock and Buddy sideways in their poses, Focus sideways when upside-down. If a landscape screen is upside-down, send `r`. The bot boots into Clock, then switches once the pose is stable (0.3 s, `POSE_DWELL_MS`). Calibration slots are poses, not modes.
 
 **Touch (TTP223) per mode**
 
@@ -63,8 +63,8 @@ The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Clock, `C1` righ
 **Calibrating the MPU6050 (do this once, it is stored in flash and survives power-off)**
 
 The bot remembers how gravity looks in each of the four poses, so it works however the MPU6050 is soldered. Serial monitor at 115200, line ending *Newline*:
-1. Send `C0`. Within 4 s stand the bot upright (Clock) and hold it still. After about 2 s it prints `C0 saved` (and a short chirp + "cal saved" on screen).
-2. Send `C1`, turn the bot so its right side is down (Buddy), hold still. 3. `C2`: upside-down (Focus). 4. `C3`: left side down (Music).
+1. Send `C0`. Within 4 s stand the bot upright (Music) and hold it still. After about 2 s it prints `C0 saved` (and a short chirp + "cal saved" on screen).
+2. Send `C1`, turn the bot so its right side is down (Buddy), hold still. 3. `C2`: upside-down (Focus). 4. `C3`: left side down (Clock).
 5. After the fourth it prints the geometry check (upright vs upside-down should be -1.00, right vs left -1.00, upright vs right 0.00). A warning means one pose was held crooked: redo that `Cn`.
 - `C?` shows what is calibrated, `CX` (or just `c`) clears everything (falls back to the nominal axes: X right, Y up). A bot that was already calibrated with the earlier `chatgpt`-branch firmware keeps that calibration: on first boot it is imported automatically from the old NVS entry (`spookify` / `imuCal`) into the new store. `CX` / `c` wipe both.
 - A calibration is rejected (nothing saved) if the bot moved, gravity doesn't read about 1 g, or the pose looks the same as another one already saved.

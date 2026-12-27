@@ -23,16 +23,16 @@ int main(int argc,char**argv){
   std::string sc = argc>1?argv[1]:"modes";
   if(sc!="mpu_boot") remove("prefs_mock.txt");   // a fresh "flash" for every scenario except the reboot test
   g_ms=1000; setup(); run(2000);   // let the first stable pose settle before forcing modes
-  if(sc=="modes"){   // nominal axes (no calibration): C0 up -> clock, C1 right -> buddy, C2 upside-down -> focus, C3 left -> music
-    run(1500); dump("m0_up"); CHECK("up -> clock", (int)mode==0);
+  if(sc=="modes"){   // nominal axes (no calibration): C0 up -> music, C1 right -> buddy, C2 upside-down -> focus, C3 left -> clock
+    run(1500); dump("m0_up"); CHECK("up -> music", (int)mode==1);
     pose(-1,0); dump("m1_right"); CHECK("right-side-down -> buddy", (int)mode==3); CHECK("buddy rotation 0, 128x160", g_rot==0 && gW==128 && gH==160);
-    pose(0,1);  dump("m2_up_again"); CHECK("up again -> clock", (int)mode==0); CHECK("clock rotation 2, 128x160", g_rot==2 && gW==128 && gH==160);
-    pose(1,0);  dump("m3_left"); CHECK("left-side-down -> music", (int)mode==1); CHECK("music rotation 3, 160x128", g_rot==3 && gW==160 && gH==128);
-    pose(0,-1); dump("m4_down"); CHECK("upside-down -> focus", (int)mode==2); CHECK("focus rotation 3 (flipped 180), 160x128", g_rot==3 && gW==160 && gH==128);
+    pose(0,1);  dump("m2_up_again"); CHECK("up again -> music", (int)mode==1); CHECK("music rotation 3, 160x128", g_rot==3 && gW==160 && gH==128);
+    pose(1,0);  dump("m3_left"); CHECK("left-side-down -> clock", (int)mode==0); CHECK("clock rotation 2, 128x160", g_rot==2 && gW==128 && gH==160);
+    pose(0,-1); dump("m4_down"); CHECK("upside-down -> focus", (int)mode==2); CHECK("focus rotation 1 (as in the zip the user flashed), 160x128", g_rot==1 && gW==160 && gH==128);
     pose(0,0,1); run(1000); CHECK("flat on the desk changes nothing", (int)mode==2);
-    pose(0,1);  CHECK("back upright -> clock", (int)mode==0);
+    pose(0,1);  CHECK("back upright -> music", (int)mode==1);
     // a swing must not switch the mode
-    g_ax=-1; g_ay=0; run(300); g_ax=-0.2; g_ay=1.4; run(200); g_ax=-1; g_ay=0; run(300); g_ax=0; g_ay=1; run(1500); CHECK("a wobble changes nothing", (int)mode==0);
+    g_ax=-1; g_ay=0; run(300); g_ax=-0.2; g_ay=1.4; run(200); g_ax=-1; g_ay=0; run(300); g_ax=0; g_ay=1; run(1500); CHECK("a wobble changes nothing", (int)mode==1);
   } else if(sc=="mpu_init"){
     CHECK("MPU initialised", gImuOk); CHECK("WHO_AM_I read", mpuWho==0x68);
     CHECK("woken, gyro-PLL clock (PWR_MGMT_1 = 0x01)", Wire.regs[0x6B]==0x01); CHECK("DLPF 44 Hz (CONFIG = 0x03)", Wire.regs[0x1A]==0x03);
@@ -55,12 +55,12 @@ int main(int argc,char**argv){
       }
     } else if(sc=="mpu_boot"){ run(100); CHECK("all four poses loaded from flash", poseSaved[0]&&poseSaved[1]&&poseSaved[2]&&poseSaved[3]); }
     // use every pose, in a shuffled order, a bit off-square (15 degrees forward lean, 10 degrees sideways error)
-    struct Q{float x,y,z; int mode; const char* n;} q[]={ {0,1,0,0,"upright"},{-1,0,0,3,"right-side-down"},{0,-1,0,2,"upside-down"},{1,0,0,1,"left-side-down"},
-                                                           {0,-1,0,2,"upside-down (again)"},{0,1,0,0,"upright (again)"},{1,0,0,1,"left-side-down (again)"},{-1,0,0,3,"right-side-down (again)"} };
+    struct Q{float x,y,z; int mode; const char* n;} q[]={ {0,1,0,1,"upright"},{-1,0,0,3,"right-side-down"},{0,-1,0,2,"upside-down"},{1,0,0,0,"left-side-down"},
+                                                           {0,-1,0,2,"upside-down (again)"},{0,1,0,1,"upright (again)"},{1,0,0,0,"left-side-down (again)"},{-1,0,0,3,"right-side-down (again)"} };
     for(auto& t:q){ setPose(t.x,t.y,t.z); run(1800); char w[64]; snprintf(w,sizeof w,"%s -> %s",t.n,MODE_NAME[t.mode]); CHECK(w,(int)mode==t.mode); }
     float c15=cosf(15*3.14159f/180), s15=sinf(15*3.14159f/180);
     setPose(0,c15,s15); run(300); setPose(-c15*0.98f,0.17f,s15); run(1800); CHECK("right pose with a forward lean and 10 deg error still buddy", (int)mode==3);
-    setPose(0,1,0); run(1800); CHECK("and upright again -> clock", (int)mode==0);
+    setPose(0,1,0); run(1800); CHECK("and upright again -> music", (int)mode==1);
   } else if(sc=="apds_swipe"){     // the swipe reader must never block, and must still read a real swipe
     cmd("M1\n"); run(500); int t0=music::trackIdx;
     auto swipe=[&](int firstUD, int secondUD){ g_apds_level=2; g_apds_data[0][0]=firstUD>0?100:20; g_apds_data[0][1]=firstUD>0?20:100; g_apds_data[0][2]=g_apds_data[0][3]=128;
@@ -110,23 +110,23 @@ int main(int argc,char**argv){
     cmd("C9\n"); cmd("C\n"); cmd("C?\n"); CHECK("bad C commands are harmless", calState==CAL_IDLE);
   } else if(sc=="mpu_noise"){
     remove("prefs_mock.txt"); calLoad(); g_noise=0.06f; setPose(0,1); run(2500); int sw0=switches;
-    run(20000); CHECK("20 s of heavy noise: no switch", switches==sw0 && (int)mode==0);
+    run(20000); CHECK("20 s of heavy noise: no switch", switches==sw0 && (int)mode==1);
     // carried around: +-0.5 g at 3 Hz, then a shake
     uint32_t end=g_ms+6000; while(g_ms<end){ g_ax=0.5f*sinf(g_ms*0.019f); g_ay=1+0.5f*cosf(g_ms*0.019f); run(5); } setPose(0,1); run(2500);
-    CHECK("carried / swung around: no switch", switches==sw0 && (int)mode==0);
+    CHECK("carried / swung around: no switch", switches==sw0 && (int)mode==1);
     // a deliberate quarter turn taking 1.2 s must switch exactly once, with no flicker through other modes
     int s1=switches; for(int k=0;k<=120;k++){ float a=k/120.0f*1.5708f; g_ax=-sinf(a); g_ay=cosf(a); run(10); } run(2500);
     CHECK("slow quarter turn -> buddy, one switch", (int)mode==3 && switches==s1+1);
     // a 180 degree turn from right-side-down to left-side-down, passing through upside-down in 1.5 s
     s1=switches; for(int k=0;k<=150;k++){ float a=1.5708f+k/150.0f*3.14159f; g_ax=-sinf(a); g_ay=cosf(a); run(10); } run(2500);
-    CHECK("half turn to the opposite side (right -> left) -> music, one switch, no flicker through clock/focus", (int)mode==1 && switches==s1+1);
+    CHECK("half turn to the opposite side (right -> left) -> clock, one switch, no flicker through music/focus", (int)mode==0 && switches==s1+1);
   } else if(sc=="mpu_hyst"){
     remove("prefs_mock.txt"); calLoad(); g_noise=0.02f; setPose(0,1); run(2500); int sw0=switches;
     // hover around 45 degrees between upright and right-side-down, with +-6 degree jitter: no pose change
     uint32_t end=g_ms+15000; while(g_ms<end){ float a=(45+((rand()%13)-6))*3.14159f/180; g_ax=-sinf(a); g_ay=cosf(a); run(60); }
-    CHECK("hovering near 45 degrees does not flip modes", switches==sw0 && (int)mode==0);
+    CHECK("hovering near 45 degrees does not flip modes", switches==sw0 && (int)mode==1);
     // lean to 36 degrees (still upright by hysteresis), then to 80 degrees (music)
-    float a=36*3.14159f/180; setPose(-sinf(a),cosf(a)); run(2000); CHECK("36 degrees: still clock", (int)mode==0);
+    float a=36*3.14159f/180; setPose(-sinf(a),cosf(a)); run(2000); CHECK("36 degrees: still music", (int)mode==1);
     a=80*3.14159f/180; setPose(-sinf(a),cosf(a)); run(2000); CHECK("80 degrees: buddy", (int)mode==3);
     a=52*3.14159f/180; setPose(-sinf(a),cosf(a)); run(2000); CHECK("52 degrees from upright (38 from right): stays buddy", (int)mode==3);
   } else if(sc=="serial_cmds"){   // every pre-existing serial command still works
@@ -145,7 +145,7 @@ int main(int argc,char**argv){
   } else if(sc=="mpu_recover"){
     remove("prefs_mock.txt"); calLoad(); setPose(0,1); run(2000); CHECK("working at first", gImuOk);
     g_mpu_present=false; run(1500); CHECK("cable pulled: reported not working", !gImuOk);
-    setPose(-1,0); run(2000); CHECK("no mode change while the sensor is gone", (int)mode==0);
+    setPose(-1,0); run(2000); CHECK("no mode change while the sensor is gone", (int)mode==1);
     Wire.powerOn(); g_mpu_present=true; run(3500); CHECK("sensor back: re-initialised", gImuOk && Wire.regs[0x1C]==0x08);
     run(2500); CHECK("and the pose works again (right-side-down -> buddy)", (int)mode==3);
     g_mpu_fail_reads=3; run(300); CHECK("3 failed reads in a row are ignored", gImuOk);
