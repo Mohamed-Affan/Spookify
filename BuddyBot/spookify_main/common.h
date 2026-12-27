@@ -11,6 +11,12 @@ constexpr uint8_t PIN_DHT    = 26;   // DHT11 data
 constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared with the APDS-9960 (0x39)
 
 // ---- tuning you may want to change on the real hardware ----
+// Calibration store. The OLD store ("spkimu" and the chatgpt-branch blob) is ignored on purpose: the user's bot showed Buddy when
+// turned to the Focus side, i.e. the saved poses did not match the slots. A fresh start means C0..C3 must be done again.
+#ifndef IMPORT_LEGACY_CAL
+#define IMPORT_LEGACY_CAL 0
+#endif
+#define CAL_NS "spkimu2"
 #define USE_BUZZER 0                 // 0 = everything silent (off by default: the user's hardware sessions ran silent, the buzzer + TFT share a weak USB supply)
 // MPU6050 pose detection. The reliable way is the four-pose calibration (serial C0..C3, see README): the bot
 // remembers the gravity vector of each pose, whatever way round the MPU6050 is soldered. Until a pose is
@@ -30,7 +36,7 @@ constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared 
 // TFT rotation per MODE. Clock = 0 and Buddy = 2 are portrait (128x160), Music and Focus are landscape (160x128,
 // rotation 1 or 3). Each mode keeps its own framebuffer size, so every mode renders correctly whichever pose it is
 // mapped to (the pose -> mode table is in spookify_main.ino). If a landscape screen shows upside-down, serial r swaps 1 <-> 3.
-#define ROT_TILT_RIGHT 1             // Music (landscape). Was 3, which showed Music upside-down on the user's real panel; `r` on the serial monitor swaps the two landscape rotations
+#define ROT_TILT_RIGHT 3             // Music (landscape). Was 3, which showed Music upside-down on the user's real panel; `r` on the serial monitor swaps the two landscape rotations
 #define ROT_TILT_LEFT  3             // Focus (landscape). Was 1, which showed Focus upside-down on the user's real panel (2026-12-27); `r` swaps 1 <-> 3
 #define ROT_PORTRAIT   2             // Clock (portrait). Hardware finding: 0 showed the clock upside-down on the real panel, 2 is right
 #define ROT_UPSIDE     0             // Buddy (portrait), shown when the bot is upside-down: the clock's rotation turned 180 deg, so it reads upright from the user's side

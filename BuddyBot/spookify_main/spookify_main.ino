@@ -3,10 +3,10 @@
 //
 //  Turn the bot and it changes mode (the MPU6050 measures which side is down):
 //
-//      C0 upright .............. CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
-//      C1 right-side-down ...... MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
-//      C2 upside-down .......... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait design)
-//      C3 left-side-down ....... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape design)
+//      C0 upright .............. MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
+//      C1 right-side-down ...... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait design)
+//      C2 upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape design)
+//      C3 left-side-down ....... CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
 //
 //  The mapping is the table POSE_MODE below. CALIBRATE once: send C0, C1, C2, C3 on the serial monitor, putting the bot
 //  in each pose (and holding it still) when asked. The vectors are stored in flash. Without calibration the nominal
@@ -71,10 +71,11 @@ static bool   statsOn = false;
 static bool   imuSwap = IMU_SWAP_XY, imuInvX = IMU_INV_X, imuInvY = IMU_INV_Y, imuDebug = false, apdsOk = false;
 
 static int rotationFor(Mode m) { return m == M_HOME ? ROT_PORTRAIT : m == M_BUDDY ? ROT_UPSIDE : m == M_MUSIC ? rotRight : rotLeft; }
-// Pose -> mode (user's request 2026-12-27): C0 upright = Clock, C1 right-side-down = Music, C2 upside-down (180 deg) =
-// Buddy (the talking Mimikyu, the only screen that reacts to touch like that), C3 left-side-down = Focus.
+// Pose -> mode (user's edit 2026-12-27 23:10: Clock and Music swapped): C0 upright = Music, C1 right-side-down = Buddy
+// (the talking Mimikyu), C2 upside-down = Focus, C3 left-side-down = Clock. NOTE: Buddy is a portrait design and Focus/Music are landscape designs,
+// so Buddy is drawn sideways when the bot is turned right and Focus is drawn sideways when it is upside-down.
 // To change it, edit this table only.
-static const Mode POSE_MODE[4] = { M_HOME, M_MUSIC, M_BUDDY, M_FOCUS };
+static const Mode POSE_MODE[4] = { M_MUSIC, M_BUDDY, M_FOCUS, M_HOME };
 static Mode modeFor(Orient o) { return (o >= O_UP && o <= O_LEFT) ? POSE_MODE[o - 1] : M_HOME; }
 
 static void startMode(Mode m, uint32_t now) {
@@ -188,7 +189,7 @@ static bool calImportLegacy() {                         // old `chatgpt`-branch 
 }
 static void calLoad() {
   calResetRefs();
-  if (!prefs.begin("spkimu", false)) { Serial.println("NVS not available: calibration will not be remembered"); return; }
+  if (!prefs.begin(CAL_NS, false)) { Serial.println("NVS not available: calibration will not be remembered"); return; }
   if (prefs.getUChar("ver", 0) == 1)
     for (int i = 0; i < 4; i++) {
       char k[3]; nvsKey(k, 'v', i); if (!prefs.getBool(k, false)) continue;
@@ -196,13 +197,13 @@ static void calLoad() {
       if (refValid(v)) { poseRef[i] = unit3(v); poseSaved[i] = true; }
     }
   prefs.end();
-  if (!poseSaved[0] && !poseSaved[1] && !poseSaved[2] && !poseSaved[3] && calImportLegacy()) {   // nothing of ours yet: adopt the old calibration
+  if (!poseSaved[0] && !poseSaved[1] && !poseSaved[2] && !poseSaved[3] && IMPORT_LEGACY_CAL && calImportLegacy()) {   // nothing of ours yet: adopt the old calibration
     for (int i = 0; i < 4; i++) if (poseSaved[i]) calSaveSlot(i);
     Serial.println("MPU calibration imported from the earlier firmware (namespace spookify/imuCal)");
   }
 }
 static void calSaveSlot(int i) {
-  if (!prefs.begin("spkimu", false)) { Serial.println("NVS not available: calibration NOT saved to flash"); return; }
+  if (!prefs.begin(CAL_NS, false)) { Serial.println("NVS not available: calibration NOT saved to flash"); return; }
   char k[3]; prefs.putUChar("ver", 1);
   nvsKey(k, 'v', i); prefs.putBool(k, true);
   nvsKey(k, 'x', i); prefs.putFloat(k, poseRef[i].x);
@@ -211,7 +212,7 @@ static void calSaveSlot(int i) {
   prefs.end();
 }
 static void calClearAll() {
-  if (prefs.begin("spkimu", false)) { prefs.clear(); prefs.end(); }
+  if (prefs.begin(CAL_NS, false)) { prefs.clear(); prefs.end(); }
   if (prefs.begin("spookify", false)) { prefs.remove("imuCal"); prefs.end(); }   // deliberate reset only: the old blob would come back at boot otherwise
   calResetRefs(); calState = CAL_IDLE;
 }
@@ -219,6 +220,8 @@ static void calStatus() {
   Serial.println("pose calibration (C0..C3):");
   for (int i = 0; i < 4; i++)
     Serial.printf("  C%d %-16s -> %-5s  %s  gravity=(%.2f, %.2f, %.2f)\n", i, POSE_NAME[i], MODE_NAME[POSE_MODE[i]], poseSaved[i] ? "calibrated" : "NOT calibrated (nominal axes)", poseRef[i].x, poseRef[i].y, poseRef[i].z);
+  if (!(poseSaved[0] && poseSaved[1] && poseSaved[2] && poseSaved[3]))
+    Serial.println("  >>> CALIBRATE: send C0, C1, C2, C3 one by one (bot upright / right-side-down / upside-down / left-side-down, held still). Until then the poses are guessed.");
   if (poseSaved[0] && poseSaved[1] && poseSaved[2] && poseSaved[3]) {
     float d02 = dot3(poseRef[0], poseRef[2]), d13 = dot3(poseRef[1], poseRef[3]), d01 = dot3(poseRef[0], poseRef[1]);
     Serial.printf("  geometry: upright.upside-down=%.2f (ideal -1)  right.left=%.2f (ideal -1)  upright.right=%.2f (ideal 0)\n", d02, d13, d01);
