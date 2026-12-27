@@ -198,7 +198,7 @@ static void frame(uint32_t now, float dt) {
 
   // ---- effects
   if (st == ST_PURR) {
-    if (!seq && now >= nextPurr) { startSeq(S_PURR); nextPurr = now + 900; }
+    if (now >= nextPurr) { startSeq(S_PURR); nextPurr = now + 900; }
     if (now >= nextFx) { nextFx = now + 600; spawn(0, CX - 6 + random(-14, 15), FEET_Y - BUDDY_H - 4, random(-6, 7), -24, 1000); }
   }
   if (st == ST_HOT && now >= nextFx) { nextFx = now + 380; spawn(2, CX + 18 + random(0, 14), FEET_Y - BUDDY_H + 14, 4, 26, 700); }
