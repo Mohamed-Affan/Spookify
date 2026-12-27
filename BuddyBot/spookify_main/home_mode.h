@@ -92,6 +92,9 @@ static void blePoll() {
   }
   Serial.println(ok ? "BLE date/time synchronised" : "BLE time rejected: use YYYY-MM-DD HH:MM:SS");
 }
+// Forward declaration: drawBleIcon uses the bitmap helper defined later in this file.
+static void drawMask(const uint8_t* rows, int w, int h, int x, int y, int s, uint16_t fill, int32_t outline);
+
 static void drawBleIcon(uint32_t now) {
   static const uint8_t BT[7] = {0b00100,0b00110,0b10101,0b01110,0b10101,0b00110,0b00100};
   if (bleConnected) drawMask(BT, 5, 7, 119, 5, 1, rgb(110,180,255), NAVY);
