@@ -484,6 +484,9 @@ void loop() {
   float dt = (now - lastFrame) / 1000.0f; if (dt > 0.2f) dt = 0.2f; lastFrame = now;
 
   gTouch = digitalRead(PIN_TOUCH) == HIGH;
+  static bool touchWasDown = false;
+  if (gTouch && !touchWasDown) startSeq(S_CLICK); // beep once on touch press, not continuously while held
+  touchWasDown = gTouch;
   serialPoll(now);
   dhtPoll(now);
   apdsPoll(now);
