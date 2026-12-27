@@ -17,7 +17,7 @@ constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared 
 #define IMPORT_LEGACY_CAL 0
 #endif
 #define CAL_NS "spkimu2"
-#define USE_BUZZER 0                 // 0 = everything silent (off by default: the user's hardware sessions ran silent, the buzzer + TFT share a weak USB supply)
+#define USE_BUZZER 1                 // 0 = everything silent (off by default: the user's hardware sessions ran silent, the buzzer + TFT share a weak USB supply)
 // MPU6050 pose detection. The reliable way is the four-pose calibration (serial C0..C3, see README): the bot
 // remembers the gravity vector of each pose, whatever way round the MPU6050 is soldered. Until a pose is
 // calibrated, the NOMINAL axes below are used for it (X points to the right of the screen, Y to the top, when
@@ -78,6 +78,7 @@ static const Tone S_WARN[]    = {{1200, 150}, {0, 0}};
 static const Tone S_ALARM[]   = {{880, 120}, {0, 40}, {1175, 120}, {0, 40}, {1568, 160}, {0, 0}};
 static const Tone S_LULLABY[] = {{523, 250}, {392, 400}, {0, 0}};
 static const Tone S_SWITCH[]  = {{523, 40}, {784, 60}, {0, 0}};
+static const Tone S_CLICK[]   = {{1200, 55}, {0, 0}}; // short feedback beep for each new touch press
 static const Tone* seq = nullptr; static uint8_t seqIdx = 0; static uint32_t seqNext = 0;
 
 static void buzzTone(int f) {
