@@ -3,10 +3,10 @@
 //
 //  Turn the bot and it changes mode (the MPU6050 measures which side is down):
 //
-//      C0 upright .............. MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
+//      C0 upright .............. CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
 //      C1 right-side-down ...... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait design)
 //      C2 upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape design)
-//      C3 left-side-down ....... CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
+//      C3 left-side-down ....... MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
 //
 //  The mapping is the table POSE_MODE below. CALIBRATE once: send C0, C1, C2, C3 on the serial monitor, putting the bot
 //  in each pose (and holding it still) when asked. The vectors are stored in flash. Without calibration the nominal
@@ -71,11 +71,11 @@ static bool   statsOn = false;
 static bool   imuSwap = IMU_SWAP_XY, imuInvX = IMU_INV_X, imuInvY = IMU_INV_Y, imuDebug = false, apdsOk = false;
 
 static int rotationFor(Mode m) { return m == M_HOME ? ROT_PORTRAIT : m == M_BUDDY ? ROT_UPSIDE : m == M_MUSIC ? rotRight : rotLeft; }
-// Pose -> mode (user's edit 2026-12-27 23:10: Clock and Music swapped): C0 upright = Music, C1 right-side-down = Buddy
-// (the talking Mimikyu), C2 upside-down = Focus, C3 left-side-down = Clock. NOTE: Buddy is a portrait design and Focus/Music are landscape designs,
+// Pose -> mode (user's page swap 2026-12-27 23:19: Clock and Music swapped back, nothing else touched): C0 upright = Clock,
+// C1 right-side-down = Buddy (the talking Mimikyu), C2 upside-down = Focus, C3 left-side-down = Music. NOTE: Buddy is a portrait design and Focus/Music are landscape designs,
 // so Buddy is drawn sideways when the bot is turned right and Focus is drawn sideways when it is upside-down.
 // To change it, edit this table only.
-static const Mode POSE_MODE[4] = { M_MUSIC, M_BUDDY, M_FOCUS, M_HOME };
+static const Mode POSE_MODE[4] = { M_HOME, M_BUDDY, M_FOCUS, M_MUSIC };
 static Mode modeFor(Orient o) { return (o >= O_UP && o <= O_LEFT) ? POSE_MODE[o - 1] : M_HOME; }
 
 static void startMode(Mode m, uint32_t now) {
@@ -397,7 +397,7 @@ static void help() {
   Serial.println("commands (line ending Newline):");
   Serial.println("  T0830 set time   F30 focus minutes   M0..M3 force mode (0 clock 1 music 2 focus 3 buddy)");
   Serial.println("  n / p / space  next / back / play-pause (music)     m  mute buzzer");
-  Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (clock)  C1 right-side-down (music)  C2 upside-down (focus)  C3 left-side-down (buddy)");
+  Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (clock)  C1 right-side-down (buddy)  C2 upside-down (focus)  C3 left-side-down (music)");
   Serial.println("               send it, then put the bot in that pose within 4 s and hold still.   C? = show calibration   CX or c = clear it");
   Serial.println("  o  stream MPU readings (toggle)     r  swap the two landscape rotations");
   Serial.println("  d  stats every 2 s (toggle): fps, worst frame / push time, free heap, sprite size   i  re-initialise the TFT (black screen test)");
