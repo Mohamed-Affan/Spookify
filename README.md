@@ -332,6 +332,7 @@ See [LICENSE](LICENSE).
 
 ### Debugging a black or frozen screen (serial, 115200, Newline)
 
+- Music screen slow / stuck / flipping play-pause by itself: caused by the Adafruit gesture call blocking the whole loop. `spookify_main` now reads the APDS-9960 itself without blocking (see `apdsPoll()`). Music uses TFT rotation 1 (`ROT_TILT_RIGHT` in `common.h`; it was 3 and showed upside-down on the real panel). If a landscape mode is still upside-down, send `r`.
 - `d` prints a stats line every 2 s: mode, rotation, frame buffer size, fps, worst draw / push time, free heap. If it keeps printing with a sane fps while the TFT is black, the loop is fine and the problem is the display link; if it stops, the loop is stuck.
 - `i` re-initialises the TFT and redraws the current mode. If the picture comes back, the panel lost its settings (power / wiring), not the firmware.
 - Defaults changed after the user's hardware tests on the `chatgpt` branch: Clock and Buddy use TFT rotation 2 (0 was upside-down on the real panel), the buzzer is off (`USE_BUZZER 0` in `common.h`), and one wave over the APDS-9960 triggers at most one action per 0.5 s.

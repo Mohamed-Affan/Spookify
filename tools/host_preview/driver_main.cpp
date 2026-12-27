@@ -6,7 +6,7 @@
 #include "Adafruit_APDS9960.h"
 #include "Preferences.h"
 uint32_t g_ms=0; int g_touch=0, g_tone=0, g_rot=0, g_fbW=128, g_fbH=160, g_apds_gesture=0; std::string g_serial_in; SerialMock Serial; WireMock Wire;
-uint16_t g_fb[128*160]; float g_temp=27.4f, g_humi=58, g_ax=0, g_ay=1, g_az=0; bool g_mpu_present=true; float g_noise=0; int g_mpu_fail_reads=0; uint8_t g_mpu_who=0x68;
+uint16_t g_fb[128*160]; float g_temp=27.4f, g_humi=58, g_ax=0, g_ay=1, g_az=0; bool g_mpu_present=true; float g_noise=0; int g_mpu_fail_reads=0; uint8_t g_mpu_who=0x68; int g_apds_level=0; uint8_t g_apds_data[32][4]; bool g_apds_hover=false;
 #include "../../BuddyBot/spookify_main/spookify_main.ino"
 static int fails=0, checks=0, switches=0;
 static void dump(const char* name){ char n[96]; snprintf(n,sizeof n,"%s_%dx%d.raw",name,g_fbW,g_fbH); FILE*f=fopen(n,"wb"); fwrite(g_fb,2,128*160,f); fclose(f); }
@@ -24,7 +24,7 @@ int main(int argc,char**argv){
   g_ms=1000; setup(); run(2000);   // let the first stable pose settle before forcing modes
   if(sc=="modes"){   // nominal axes (no calibration): C0 up -> clock, C1 right -> music, C2 upside-down -> focus, C3 left -> buddy
     run(1500); dump("m0_up"); CHECK("up -> clock", (int)mode==0);
-    pose(-1,0); dump("m1_right"); CHECK("right-side-down -> music", (int)mode==1); CHECK("music rotation 3, 160x128", g_rot==3 && gW==160 && gH==128);
+    pose(-1,0); dump("m1_right"); CHECK("right-side-down -> music", (int)mode==1); CHECK("music rotation 1 (was 3: upside-down on the real panel), 160x128", g_rot==1 && gW==160 && gH==128);
     pose(0,1);  dump("m2_up_again"); CHECK("up again -> clock", (int)mode==0); CHECK("clock rotation 2 (portrait, right way up on the real panel), 128x160", g_rot==2 && gW==128 && gH==160);
     pose(1,0);  dump("m3_left"); CHECK("left-side-down -> buddy", (int)mode==3); CHECK("buddy rotation 2, 128x160", g_rot==2 && gW==128 && gH==160);
     pose(0,-1); dump("m4_down"); CHECK("upside-down -> focus", (int)mode==2); CHECK("focus rotation 1, 160x128", g_rot==1 && gW==160 && gH==128);
@@ -60,6 +60,20 @@ int main(int argc,char**argv){
     float c15=cosf(15*3.14159f/180), s15=sinf(15*3.14159f/180);
     setPose(0,c15,s15); run(300); setPose(-c15*0.98f,0.17f,s15); run(1800); CHECK("right pose with a forward lean and 10 deg error still music", (int)mode==1);
     setPose(0,1,0); run(1800); CHECK("and upright again -> clock", (int)mode==0);
+  } else if(sc=="apds_swipe"){     // the swipe reader must never block, and must still read a real swipe
+    cmd("M1\n"); run(500); int t0=music::trackIdx;
+    auto swipe=[&](int firstUD, int secondUD){ g_apds_level=2; g_apds_data[0][0]=firstUD>0?100:20; g_apds_data[0][1]=firstUD>0?20:100; g_apds_data[0][2]=g_apds_data[0][3]=128;
+                                               g_apds_data[1][0]=secondUD>0?100:20; g_apds_data[1][1]=secondUD>0?20:100; g_apds_data[1][2]=g_apds_data[1][3]=128; };
+    g_apds_hover=true; uint32_t m0=g_ms; run(4000);
+    CHECK("endless hovering: loop keeps running at 25 fps (no blocking)", g_ms-m0>=3990 && g_ms-m0<=4100);
+    CHECK("endless hovering triggers no action", music::trackIdx==t0 && music::playing);
+    g_apds_hover=false; g_apds_level=0; run(1500);
+    swipe(+1,-1); run(200); CHECK("a real UP swipe (down-then-up samples) -> next track", music::trackIdx==(t0+1)%music::NTRACKS);
+    swipe(+1,-1); run(200); CHECK("a second swipe inside the 0.5 s cooldown is ignored", music::trackIdx==(t0+1)%music::NTRACKS);
+    run(700); swipe(+1,-1); run(200); CHECK("after the cooldown a swipe works again", music::trackIdx==(t0+2)%music::NTRACKS);
+    g_apds_level=1; g_apds_data[0][0]=100; g_apds_data[0][1]=20; g_apds_data[0][2]=g_apds_data[0][3]=128; run(200);
+    CHECK("half a swipe (one sample, no opposite) does nothing", music::trackIdx==(t0+2)%music::NTRACKS);
+    cmd("M0\n"); run(300); g_apds_level=2; swipe(+1,-1); run(300); CHECK("swipes are ignored outside Music mode", music::trackIdx==(t0+2)%music::NTRACKS);
   } else if(sc=="mpu_legacy"){
     // a bot calibrated by the earlier `chatgpt`-branch firmware (NVS "spookify"/"imuCal") must keep its calibration; CX / c wipe it for good
     LegacyCal L; memset(&L,0,sizeof L); L.magic=LEGACY_CAL_MAGIC; L.mask=0x0F;
@@ -126,7 +140,7 @@ int main(int argc,char**argv){
     cmd("h"); cmd("o"); CHECK("o turns the stream on", imuDebug); run(1200); cmd("o"); CHECK("o turns it off", !imuDebug);
     cmd("C?\n"); CHECK("C? prints status without side effects", calState==CAL_IDLE);
     cmd("d"); CHECK("d turns the stats line on", statsOn); run(2500); cmd("d"); CHECK("d turns it off again", !statsOn);
-    cmd("M1\n"); run(200); cmd("i"); run(200); CHECK("i re-initialises the TFT and keeps the mode (music, rotation 3, 160x128)", (int)mode==1 && g_rot==3 && gW==160 && gH==128);
+    cmd("M1\n"); run(200); cmd("i"); run(200); CHECK("i re-initialises the TFT and keeps the mode (music, rotation 1, 160x128)", (int)mode==1 && g_rot==1 && gW==160 && gH==128);
   } else if(sc=="mpu_recover"){
     remove("prefs_mock.txt"); calLoad(); setPose(0,1); run(2000); CHECK("working at first", gImuOk);
     g_mpu_present=false; run(1500); CHECK("cable pulled: reported not working", !gImuOk);

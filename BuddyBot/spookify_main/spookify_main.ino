@@ -344,14 +344,48 @@ static void dhtPoll(uint32_t now) {
   float t = dht.readTemperature(); if (!isnan(t)) gTempC = t;
   float h = dht.readHumidity();    if (!isnan(h)) gHumi = h;
 }
+// Swipe reader that NEVER blocks. Adafruit's readGesture() is a while(1) loop that only ends when the swipe is finished or
+// 300 ms pass without signal, so with the bot lying on its side (sensor facing the desk / a wall / a hand) it can spin for
+// seconds: Music looked "stuck loading", ignored touch and flipped play/pause by itself. This does the same maths in small
+// steps: one status read per poll, one FIFO read only when data is there, and a hard cap on how long one swipe may last.
+static bool apdsReadReg(uint8_t reg, uint8_t* b, uint8_t n) {
+  Wire.beginTransmission(0x39); Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(0x39, (int)n) != (int)n) { while (Wire.available()) Wire.read(); return false; }
+  for (uint8_t i = 0; i < n; i++) b[i] = Wire.read();
+  return true;
+}
+static uint32_t apdsMaxUs = 0;                   // slowest apdsPoll() since the last `d` line
 static void apdsPoll(uint32_t now) {            // swipes are only used in Music mode
-  static uint32_t next = 0;
+  static uint32_t next = 0, quietUntil = 0, winStart = 0, lastAct = 0;
+  static int uC = 0, dC = 0, lC = 0, rC = 0;
   if (!apdsOk || mode != M_MUSIC || (int32_t)(now - next) < 0) return;
-  next = now + 60;
-  uint8_t g = apds.readGesture();                 // can block ~30..300 ms while a swipe is being read
-  static uint32_t lastGesture = 0;
-  if (g && now - lastGesture < GESTURE_COOLDOWN_MS) g = 0;   // one wave can come back as several swipes: take the first only
-  if (g) { lastGesture = now; Serial.printf("gesture: %d (1 up, 2 down, 3 left, 4 right)\n", g); music::gesture(g); }
+  next = now + 25;
+  uint32_t t0 = micros();
+  auto reset = [&]() { uC = dC = lC = rC = 0; winStart = 0; };
+  {
+    bool quiet = (int32_t)(now - quietUntil) < 0;       // cooling down: still empty the FIFO, or old samples fire right after
+    uint8_t st = 0, lvl = 0, buf[124];
+    if (apdsReadReg(0xAF, &st, 1) && (st & 1) && apdsReadReg(0xAE, &lvl, 1) && lvl) {   // GSTATUS.GVALID, GFLVL
+      if (lvl > 31) lvl = 31;
+      if (apdsReadReg(0xFC, buf, lvl * 4) && !quiet) {                                    // GFIFO_U/D/L/R, one set of 4 per sample
+        uint8_t got = 0; bool act = false;
+        for (uint8_t i = 0; i < lvl && !got; i++) {
+          const uint8_t* s = buf + i * 4;
+          int ud = (abs((int)s[0] - (int)s[1]) > 13) ? (int)s[0] - (int)s[1] : 0;
+          int lr = (abs((int)s[2] - (int)s[3]) > 13) ? (int)s[2] - (int)s[3] : 0;
+          if (ud) { act = true; if (ud < 0) { if (dC > 0) got = APDS9960_UP;   else uC++; } else { if (uC > 0) got = APDS9960_DOWN;  else dC++; } }
+          if (lr) { act = true; if (lr < 0) { if (rC > 0) got = APDS9960_LEFT; else lC++; } else { if (lC > 0) got = APDS9960_RIGHT; else rC++; } }
+        }
+        if (act) { lastAct = now; if (!winStart) winStart = now; }
+        if (got) { reset(); quietUntil = now + GESTURE_COOLDOWN_MS; Serial.printf("gesture: %d (1 up, 2 down, 3 left, 4 right)\n", got); music::gesture(got); }
+      }
+    }
+    if (quiet) reset();
+    if (winStart && now - lastAct > 300) reset();                                  // swipe never finished: forget it
+    if (winStart && now - winStart > 600) { reset(); quietUntil = now + 800; }      // endless hovering / reflections: give up for a moment
+  }
+  uint32_t us = micros() - t0; if (us > apdsMaxUs) apdsMaxUs = us;
 }
 
 // ---------------------------------------------------------------- serial commands
@@ -464,8 +498,8 @@ void loop() {
   static uint32_t statT = 0, statFrames = 0, drawMax = 0, pushMax = 0;
   statFrames++; if (t1 - t0 > drawMax) drawMax = t1 - t0; if (t2 - t1 > pushMax) pushMax = t2 - t1;
   if (now - statT >= 2000) {
-    if (statsOn) Serial.printf("stats: mode=%s rot=%d fb=%dx%d fps=%.1f draw_max=%luus push_max=%luus heap=%u min_heap=%u apds=%d\n", MODE_NAME[mode], rotationFor(mode), fb.width(), fb.height(),
-                               statFrames * 1000.0f / (now - statT + 1), (unsigned long)drawMax, (unsigned long)pushMax, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (int)apdsOk);
+    if (statsOn) Serial.printf("stats: mode=%s rot=%d fb=%dx%d fps=%.1f draw_max=%luus push_max=%luus heap=%u min_heap=%u apds=%d apds_max=%luus\n", MODE_NAME[mode], rotationFor(mode), fb.width(), fb.height(),
+                               statFrames * 1000.0f / (now - statT + 1), (unsigned long)drawMax, (unsigned long)pushMax, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (int)apdsOk, (unsigned long)apdsMaxUs); apdsMaxUs = 0;
     statT = now; statFrames = 0; drawMax = 0; pushMax = 0;
   }
 }
