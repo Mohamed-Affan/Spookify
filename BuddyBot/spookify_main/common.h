@@ -79,7 +79,7 @@ static const Tone S_ALARM[]   = {{880, 120}, {0, 40}, {1175, 120}, {0, 40}, {156
 static const Tone S_LULLABY[] = {{523, 250}, {392, 400}, {0, 0}};
 static const Tone S_SWITCH[]  = {{523, 40}, {784, 60}, {0, 0}};
 static const Tone S_CLICK[]   = {{1200, 55}, {0, 0}}; // short feedback beep for each new touch press
-static const Tone* seq = nullptr; static uint8_t seqIdx = 0; static uint32_t seqNext = 0;
+static uint32_t touchBeepUntil = 0;
 
 static void buzzTone(int f) {
 #if USE_BUZZER
@@ -93,13 +93,18 @@ static void buzzTone(int f) {
   (void)f;
 #endif
 }
-static void startSeq(const Tone* s) { seq = s; seqIdx = 0; seqNext = 0; }
+// Keep the old sound-effect calls source-compatible, but intentionally silent.
+static void startSeq(const Tone* s) { (void)s; }
+static void touchBeep(uint32_t now) {
+  if (gMuted) return;
+  buzzTone(1200);
+  touchBeepUntil = now + 55;
+}
 static void buzzerUpdate(uint32_t now) {
-  if (!seq || (int32_t)(now - seqNext) < 0) return;
-  if (seq[seqIdx].ms == 0) { buzzTone(0); seq = nullptr; return; }
-  buzzTone(seq[seqIdx].f);
-  seqNext = now + seq[seqIdx].ms;
-  ++seqIdx;
+  if (touchBeepUntil && (int32_t)(now - touchBeepUntil) >= 0) {
+    buzzTone(0);
+    touchBeepUntil = 0;
+  }
 }
 
 // ---------------------------------------------------------------- 5x7 lowercase pixel font
