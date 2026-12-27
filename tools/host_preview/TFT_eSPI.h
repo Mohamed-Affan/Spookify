@@ -7,6 +7,7 @@ extern uint16_t g_fb[128*160];   // native RGB565, what pushSprite would send
 struct TFT_eSprite{
   TFT_eSPI* t; uint16_t buf[128*160]; bool swap=false; int W=128,H=160;
   TFT_eSprite(TFT_eSPI* p):t(p){}
+  int width(){return W;} int height(){return H;}
   void setColorDepth(int){} void* createSprite(int w,int h){W=w;H=h;return buf;} void deleteSprite(){} void setSwapBytes(bool b){swap=b;}
   void drawPixel(int32_t x,int32_t y,uint32_t c){ if(x>=0&&y>=0&&x<W&&y<H) buf[y*W+x]=(uint16_t)c; }
   uint16_t readPixel(int32_t x,int32_t y){ return (x>=0&&y>=0&&x<W&&y<H)?buf[y*W+x]:0; }

@@ -21,6 +21,8 @@ extern int g_tone; inline void ledcWriteTone(int,int f){ g_tone=f; }
 extern uint32_t g_ms; extern int g_touch; extern std::string g_serial_in;
 inline uint32_t millis(){return g_ms;}
 inline uint32_t micros(){return g_ms*1000u;}
+struct EspMock { uint32_t getFreeHeap(){return 180000;} uint32_t getMinFreeHeap(){return 170000;} };
+inline EspMock ESP;
 inline void delay(uint32_t){}
 inline void pinMode(int,int){}
 inline int digitalRead(int){return g_touch;}

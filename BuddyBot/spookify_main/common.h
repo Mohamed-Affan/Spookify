@@ -11,17 +11,36 @@ constexpr uint8_t PIN_DHT    = 26;   // DHT11 data
 constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared with the APDS-9960 (0x39)
 
 // ---- tuning you may want to change on the real hardware ----
-#define USE_BUZZER 0                 // buzzer disabled: silent operation
-// MPU6050 axis fixes. Defaults assume: X points to the right of the screen, Y points to the top of the screen
-// (when the bot stands upright). If a tilt switches to the wrong mode, use the serial commands x / y / s to
-// try the fixes live (see README), then put the winning values here.
+// Calibration store. The OLD store ("spkimu" and the chatgpt-branch blob) is ignored on purpose: the user's bot showed Buddy when
+// turned to the Focus side, i.e. the saved poses did not match the slots. A fresh start means C0..C3 must be done again.
+#ifndef IMPORT_LEGACY_CAL
+#define IMPORT_LEGACY_CAL 0
+#endif
+#define CAL_NS "spkimu2"
+#define USE_BUZZER 0                 // 0 = everything silent (off by default: the user's hardware sessions ran silent, the buzzer + TFT share a weak USB supply)
+// MPU6050 pose detection. The reliable way is the four-pose calibration (serial C0..C3, see README): the bot
+// remembers the gravity vector of each pose, whatever way round the MPU6050 is soldered. Until a pose is
+// calibrated, the NOMINAL axes below are used for it (X points to the right of the screen, Y to the top, when
+// the bot stands upright). The x / y / s serial commands and these three flags are only for that fallback.
 #define IMU_SWAP_XY 0
 #define IMU_INV_X   0
 #define IMU_INV_Y   0
-// TFT rotation per pose. Clock and Buddy use portrait rotation 2; Music and Focus use landscape rotations. For sideways poses,
-// serial command r swaps 1 <-> 3 live if a landscape screen shows upside-down.
-#define ROT_TILT_RIGHT 3             // bot turned clockwise (right side down)  -> Music
-#define ROT_TILT_LEFT  1             // Focus landscape orientation (verified layout from main branch)
+#define POSE_ENTER_DOT 0.85f         // a pose is recognised when gravity is within ~32 deg of its calibrated vector
+#define POSE_STAY_DOT  0.70f         // ...and kept until gravity is more than ~45 deg away (hysteresis)
+#define POSE_MARGIN    0.20f         // the best pose must beat the second best by this much (dot product)
+#define POSE_DWELL_MS  300           // a pose must be held this long (and be still) before the mode switches (was 700: felt slow when going back to the Clock)
+#define POSE_GAP_MS    250           // minimum time between two mode switches (was 600)
+#define IMU_TAU_MS     60.0f         // low-pass filter time constant for the pose vector (was 120)
+#define IMU_CAL_DELAY_MS 4000        // time you get to put the bot in the pose after sending C0..C3
+#define IMU_CAL_SAMPLES  50          // samples averaged during a calibration (about 1-2 s)
+// TFT rotation per MODE. Clock = 0 and Buddy = 2 are portrait (128x160), Music and Focus are landscape (160x128,
+// rotation 1 or 3). Each mode keeps its own framebuffer size, so every mode renders correctly whichever pose it is
+// mapped to (the pose -> mode table is in spookify_main.ino). If a landscape screen shows upside-down, serial r swaps 1 <-> 3.
+#define ROT_TILT_RIGHT 1             // Music (landscape). Flipped 180 deg on 2026-12-27 23:55 at the user's request (was 3); `r` on the serial monitor swaps 1 <-> 3
+#define ROT_TILT_LEFT  3             // Focus (landscape). Flipped 180 deg on 2026-12-27 23:55 at the user's request (was 1); `r` swaps 1 <-> 3
+#define ROT_PORTRAIT   2             // Clock (portrait). Hardware finding: 0 showed the clock upside-down on the real panel, 2 is right
+#define ROT_UPSIDE     0             // Buddy (portrait), shown when the bot is upside-down: the clock's rotation turned 180 deg, so it reads upright from the user's side
+#define GESTURE_COOLDOWN_MS 500      // ignore a repeated swipe for this long (one hand wave can report several)
 // APDS-9960 swipe mapping, seen from the sensor's own axes. In Music mode the bot lies on its side, so the
 // sensor's UP/DOWN are the swipes you make left/right in front of the screen. Swap them if next/back feel reversed.
 #define GESTURE_NEXT   APDS9960_UP
@@ -44,7 +63,7 @@ static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (
 static bool  gTouch = false;         // TTP223 currently pressed
 static float gTempC = NAN, gHumi = NAN;   // DHT11 (NAN until the first good reading)
 static bool  gImuOk = false;
-static float gAx = 0, gAy = 1, gAz = 0;   // smoothed accel in g, after the axis fixes (x right, y up, z toward you)
+static float gAx = 0, gAy = 1, gAz = 0;   // smoothed accel in g (sensor axes, after the x / y / s fixes), for debugging
 static bool  gShake = false;         // set when a shake is detected; Buddy mode consumes it
 static bool  gFaceDown = false;      // face-down for more than 0.8 s
 static bool  gMuted = false;
