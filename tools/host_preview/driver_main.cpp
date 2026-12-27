@@ -26,9 +26,9 @@ int main(int argc,char**argv){
   if(sc=="modes"){   // nominal axes (no calibration): C0 up -> music, C1 right -> buddy, C2 upside-down -> focus, C3 left -> clock
     run(1500); dump("m0_up"); CHECK("up -> music", (int)mode==1);
     pose(-1,0); dump("m1_right"); CHECK("right-side-down -> buddy", (int)mode==3); CHECK("buddy rotation 0, 128x160", g_rot==0 && gW==128 && gH==160);
-    pose(0,1);  dump("m2_up_again"); CHECK("up again -> music", (int)mode==1); CHECK("music rotation 3, 160x128", g_rot==3 && gW==160 && gH==128);
+    pose(0,1);  dump("m2_up_again"); CHECK("up again -> music", (int)mode==1); CHECK("music rotation 1 (flipped 180), 160x128", g_rot==1 && gW==160 && gH==128);
     pose(1,0);  dump("m3_left"); CHECK("left-side-down -> clock", (int)mode==0); CHECK("clock rotation 2, 128x160", g_rot==2 && gW==128 && gH==160);
-    pose(0,-1); dump("m4_down"); CHECK("upside-down -> focus", (int)mode==2); CHECK("focus rotation 1 (as in the zip the user flashed), 160x128", g_rot==1 && gW==160 && gH==128);
+    pose(0,-1); dump("m4_down"); CHECK("upside-down -> focus", (int)mode==2); CHECK("focus rotation 3 (flipped 180), 160x128", g_rot==3 && gW==160 && gH==128);
     pose(0,0,1); run(1000); CHECK("flat on the desk changes nothing", (int)mode==2);
     pose(0,1);  CHECK("back upright -> music", (int)mode==1);
     // a swing must not switch the mode
@@ -141,7 +141,7 @@ int main(int argc,char**argv){
     cmd("h"); cmd("o"); CHECK("o turns the stream on", imuDebug); run(1200); cmd("o"); CHECK("o turns it off", !imuDebug);
     cmd("C?\n"); CHECK("C? prints status without side effects", calState==CAL_IDLE);
     cmd("d"); CHECK("d turns the stats line on", statsOn); run(2500); cmd("d"); CHECK("d turns it off again", !statsOn);
-    cmd("M1\n"); run(200); cmd("i"); run(200); CHECK("i re-initialises the TFT and keeps the mode (music, rotation 3, 160x128)", (int)mode==1 && g_rot==3 && gW==160 && gH==128);
+    cmd("M1\n"); run(200); cmd("i"); run(200); CHECK("i re-initialises the TFT and keeps the mode (music, rotation 1, 160x128)", (int)mode==1 && g_rot==1 && gW==160 && gH==128);
   } else if(sc=="mpu_recover"){
     remove("prefs_mock.txt"); calLoad(); setPose(0,1); run(2000); CHECK("working at first", gImuOk);
     g_mpu_present=false; run(1500); CHECK("cable pulled: reported not working", !gImuOk);

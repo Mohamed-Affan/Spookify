@@ -30,7 +30,7 @@ Hold the bot in the position shown and it switches by itself. The MPU6050 must s
 | `C2` Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape design |
 | `C3` Left-side-down (turned 90° counter-clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
 
-The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` right-side-down = Desk Buddy, `C2` upside-down = Focus, `C3` left-side-down = Clock. Rotations are per mode in `common.h` (Clock 2, Buddy 0, Focus 1, Music 3). **Heads-up:** Buddy and Clock are portrait designs and Focus / Music are landscape designs, so Music is drawn sideways when upright, Clock and Buddy sideways in their poses, Focus sideways when upside-down. If a landscape screen is upside-down, send `r`. The bot boots into Clock, then switches once the pose is stable (0.3 s, `POSE_DWELL_MS`). Calibration slots are poses, not modes.
+The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` right-side-down = Desk Buddy, `C2` upside-down = Focus, `C3` left-side-down = Clock. Rotations are per mode in `common.h` (Clock 2, Buddy 0, Focus 3, Music 1). **Heads-up:** Buddy and Clock are portrait designs and Focus / Music are landscape designs, so Music is drawn sideways when upright, Clock and Buddy sideways in their poses, Focus sideways when upside-down. If a landscape screen is upside-down, send `r`. The bot boots into Clock, then switches once the pose is stable (0.3 s, `POSE_DWELL_MS`). Calibration slots are poses, not modes.
 
 **Touch (TTP223) per mode**
 
