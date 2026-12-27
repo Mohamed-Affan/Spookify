@@ -30,7 +30,7 @@ static void hseg(int x, int y, int L, int t, bool ghost) {
 static void vseg(int x, int y, int L, int t, bool ghost) {
   for (int c = 0; c < t; c++) {
     int trim = (t - 1) / 2 - min(c, t - 1 - c);
-    for (int yy = y + trim; yy < y + L - trim; yy++) fb.drawPixel(x + c, y + yy, ghost ? shade(fb.readPixel(x + c, y + yy), 226) : DARK);
+    for (int yy = y + trim; yy < y + L - trim; yy++) fb.drawPixel(x + c, yy, ghost ? shade(fb.readPixel(x + c, yy), 226) : DARK);
   }
 }
 static const uint8_t SEGMASK[10] = {63, 6, 91, 79, 102, 109, 125, 7, 127, 111};
