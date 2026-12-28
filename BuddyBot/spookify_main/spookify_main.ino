@@ -5,7 +5,7 @@
 //
 //      C0 upright .............. MUSIC   fake song: dancing Mimikyu with headphones, equalizer, lyrics (landscape)
 //      C1 right-side-down ...... BUDDY   big Mimikyu that talks: tap, pet, shake, heat, sleep (portrait design)
-//      C2 upside-down .......... FOCUS   orange digital clock: 25:00 countdown or stopwatch (landscape design)
+//      C2 upside-down .......... FOCUS   orange digital clock: custom MM:SS countdown (landscape design)
 //      C3 left-side-down ....... CLOCK   time, room temperature + humidity, Mimikyu walking on the scenery (portrait)
 //
 //  The mapping is the table POSE_MODE below. CALIBRATE once: send C0, C1, C2, C3 on the serial monitor, putting the bot
@@ -16,7 +16,7 @@
 //  Touch (TTP223), per mode  - see the header of each *_mode.h for the full list
 //      CLOCK   tap = hop + heart, hold 1 s = jump to next time-of-day (demo)
 //      MUSIC   tap = play/pause, double tap = back, hold 0.8 s = next      (APDS-9960 swipes do the same)
-//      FOCUS   tap = start/pause, double tap = focus <-> stopwatch, hold = reset / next preset
+//      FOCUS   tap = digit +1, double tap = next digit, hold = start / edit
 //      BUDDY   tap = poke, hold = pet
 //
 //  Serial (115200, line ending "Newline"):  h = help.  T0830 = set the time, F30 = focus length, M0..M3 = force a mode.
@@ -401,7 +401,7 @@ static void help() {
   Serial.println("  T0830 set time   F30 focus minutes   M0..M3 force mode (0 clock 1 music 2 focus 3 buddy)");
   Serial.println("  BLE: connect to Spookify and write YYYY-MM-DD HH:MM:SS to its time characteristic.");
   Serial.println("  n / p / space  next / back / play-pause (music)     m  mute buzzer");
-  Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (clock)  C1 right-side-down (music)  C2 upside-down (focus)  C3 left-side-down (buddy)");
+  Serial.println("  C0 C1 C2 C3  CALIBRATE a pose: C0 upright (music)  C1 right-side-down (buddy)  C2 upside-down (focus)  C3 left-side-down (clock)");
   Serial.println("               send it, then put the bot in that pose within 4 s and hold still.   C? = show calibration   CX or c = clear it");
   Serial.println("  o  stream MPU readings (toggle)     r  swap the two landscape rotations");
   Serial.println("  d  stats every 2 s (toggle): fps, worst frame / push time, free heap, sprite size   i  re-initialise the TFT (black screen test)");

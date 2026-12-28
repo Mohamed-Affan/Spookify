@@ -1,6 +1,6 @@
 # Spookify 👻
 
-A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a stopwatch, a room weather station, a BLE music remote and a tiny virtual pet, all on one 1.8" screen. Rotate it to switch modes, wave your hand to control music, and tap or pet the Mimikyu to play with it.
+A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a focus timer, a room weather station and a tiny virtual pet (BLE music remote planned), all on one 1.8" screen. Rotate it to switch modes, wave your hand to control music, and tap or pet the Mimikyu to play with it.
 
 > Fan project. Mimikyu is a Pokémon character owned by Nintendo / Creatures Inc. / GAME FREAK inc. This project is non-commercial and not affiliated with them.
 
@@ -10,9 +10,9 @@ A pocket-sized **ESP32 desk bot** with a Mimikyu mascot. It's a desk clock, a st
 
 | # | Feature | Status |
 |---|---------|--------|
-| 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity is new in `spookify_main` (not hardware-tested); clock is not synced yet |
-| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Music, right-side-down = Desk Buddy, upside-down = Focus / Stopwatch, left-side-down = Clock | 🟡 Written in `spookify_main`, PC-simulated only, **not hardware-tested** |
-| 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date + day sync written in the separate `home_ble_v1` sketch (not hardware-tested); now-playing and notifications planned |
+| 1 | **Clock + room temperature + humidity** (DHT11) with time-of-day scenery | 🟡 Home screen v1 works on the real device (user-tested). Humidity in `spookify_main` is not confirmed on hardware |
+| 2 | **Tilt to change mode** (MPU6050, four-pose calibration `C0..C3`): upright = Music, right-side-down = Desk Buddy, upside-down = Focus, left-side-down = Clock | 🟡 In `spookify_main`; full calibration flow not confirmed on hardware |
+| 3 | **BLE phone link**: time, date, day, now-playing song, WhatsApp notification pop-ups | 🟡 Time + date sync is in `spookify_main`; now-playing and notifications planned |
 | 4 | **Gesture music control**: next, previous, play/pause (APDS-9960) | 🟡 Swipes control the built-in fake songs in `spookify_main` (not hardware-tested); real phone data needs BLE |
 | 5 | **Touch interaction** with the Mimikyu (TTP223) | 🟡 Per-mode touch controls in `spookify_main`; Desk Buddy talks back (not hardware-tested) |
 | 6 | **Rock-Paper-Scissors** against Mimikyu using hand gestures | 🔲 Stretch goal |
@@ -25,10 +25,10 @@ Hold the bot in the position shown and it switches by itself. The MPU6050 must s
 
 | Bot position | Mode | Screen |
 |--------------|------|--------|
-| `C0` Upright | **Clock**: time, temperature, humidity, time-of-day scenery, walking Mimikyu | portrait |
-| `C1` Right-side-down (turned 90° clockwise) | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape |
-| `C2` Upside-down (180°) | **Focus**: full-screen orange clock, 25:00 countdown or stopwatch | landscape design |
-| `C3` Left-side-down (turned 90° counter-clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
+| `C0` Upright | **Music**: dancing Mimikyu with headphones, equalizer, lyrics, fake songs | landscape design |
+| `C1` Right-side-down (turned 90° clockwise) | **Desk Buddy**: big Mimikyu that talks to you | portrait design |
+| `C2` Upside-down (180°) | **Focus**: full-screen orange countdown timer | landscape design |
+| `C3` Left-side-down (turned 90° counter-clockwise) | **Clock**: time, date (after sync), temperature, humidity, scenery, walking Mimikyu | portrait design |
 
 The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` right-side-down = Desk Buddy, `C2` upside-down = Focus, `C3` left-side-down = Clock. Rotations are per mode in `common.h` (Clock 2, Buddy 0, Focus 3, Music 1). **Heads-up:** Buddy and Clock are portrait designs and Focus / Music are landscape designs, so Music is drawn sideways when upright, Clock and Buddy sideways in their poses, Focus sideways when upside-down. If a landscape screen is upside-down, send `r`. The bot boots into Clock, then switches once the pose is stable (0.3 s, `POSE_DWELL_MS`). Calibration slots are poses, not modes.
 
@@ -38,18 +38,18 @@ The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` righ
 |------|-----|-----------|------|
 | Clock | Mimikyu hops, heart | | 1 s: jump to the next time of day (demo) |
 | Music | play / pause | back (restart, or previous song if under 3 s in) | 0.8 s: next song |
-| Focus | start / pause | switch countdown ⇄ stopwatch | 0.8 s: reset (on an already reset countdown it cycles 25 / 15 / 50 / 5 min) |
+| Focus | +1 on the selected digit | select the next digit | 0.8 s: start countdown; hold again to go back to editing |
 | Desk Buddy | poke (it answers) | | > 0.6 s: petting, it purrs |
 
 **APDS-9960 (Music mode only):** swipe up = next song, swipe down = back, swipe left or right = play / pause. These can be remapped with the `GESTURE_*` macros in `common.h`, since the sensor's axes are rotated when the bot lies on its side.
 
-**Focus timer:** it keeps running when you tilt to another mode, and rings (buzzer + flashing digits) when it ends, whichever mode you are in. Tap in Focus mode stops the ringing.
+**Focus timer:** set MM:SS with touch (it starts at 00:00), or send `F25` on serial, then hold to start. It keeps counting in other modes and alerts when it ends (flashing digits; sound only if `USE_BUZZER` is 1). Hold stops the alert. **Known issue:** coming back to Focus resets a running countdown.
 
 **Desk Buddy** says built-in lines in a speech bubble:
 
 | Input | Reaction |
 |-------|----------|
-| Flipped upside-down | greets you |
+| Entering the mode | greets you |
 | Tap | "boop!" style lines, heart, chirp; tapping a lot gets it annoyed |
 | Hold | purring while being petted, thanks you afterwards |
 | Shake | dizzy, stars circle its head, rattle |
@@ -58,7 +58,7 @@ The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` righ
 | Nothing for 45 s / 90 s | sleepy, then asleep (dimmed); a touch or shake wakes it |
 | Time of day, very humid / dry room | occasional chatter |
 
-**Serial monitor (115200, Newline):** `T0830` set time, `F30` focus length in minutes, `M0..M3` force a mode (clock, music, focus, buddy), `n` `p` `space` music next/back/play-pause, `m` mute the buzzer.
+**Serial monitor (115200, Newline):** `h` help, `T0830` set time, `F30` focus minutes, `M0..M3` force a mode (0 clock, 1 music, 2 focus, 3 buddy), `n` `p` `space` music next/back/play-pause, `m` mute. The buzzer is off by default (`USE_BUZZER 0` in `common.h`).
 
 **Calibrating the MPU6050 (do this once, it is stored in flash and survives power-off)**
 
@@ -66,18 +66,19 @@ The bot remembers how gravity looks in each of the four poses, so it works howev
 1. Send `C0`. Within 4 s stand the bot upright (Music) and hold it still. After about 2 s it prints `C0 saved` (and a short chirp + "cal saved" on screen).
 2. Send `C1`, turn the bot so its right side is down (Buddy), hold still. 3. `C2`: upside-down (Focus). 4. `C3`: left side down (Clock).
 5. After the fourth it prints the geometry check (upright vs upside-down should be -1.00, right vs left -1.00, upright vs right 0.00). A warning means one pose was held crooked: redo that `Cn`.
-- `C?` shows what is calibrated, `CX` (or just `c`) clears everything (falls back to the nominal axes: X right, Y up). A bot that was already calibrated with the earlier `chatgpt`-branch firmware keeps that calibration: on first boot it is imported automatically from the old NVS entry (`spookify` / `imuCal`) into the new store. `CX` / `c` wipe both.
+- `C?` shows what is calibrated, `CX` (or just `c`) clears everything (falls back to the nominal axes: X right, Y up). Calibrations from older firmware are ignored (`IMPORT_LEGACY_CAL 0`), so calibrate again after updating.
 - A calibration is rejected (nothing saved) if the bot moved, gravity doesn't read about 1 g, or the pose looks the same as another one already saved.
 - While a `Cn` is running, mode switching is paused so turning the bot into the pose doesn't switch modes.
 - `o` streams the live readings every 0.5 s: raw vector, filtered vector, how still it is, the match (dot product, 1.00 = perfect) with each of the four poses, the candidate pose and how long it has been held, the stored calibration, I2C error count and WHO_AM_I.
 - If a landscape screen shows upside-down, send `r` (swaps Music's and Focus's rotation 1 <-> 3). If the MPU6050 is not found, use `M0..M3`.
 - `x` / `y` / `s` still flip X / flip Y / swap XY, but only matter for poses that are not calibrated; recalibrate after using them.
 
-**What the MPU6050 code does:** full sensor setup at boot (identity check, reset, gyro-PLL clock, 44 Hz low-pass, 100 Hz, ±4 g, readback of the range register) and automatic re-init if the sensor drops off the bus; rejects all-zero / all-ones frames; time-constant low-pass filter; a "still" test so carrying and swinging never count; the pose is the calibrated vector gravity is closest to, accepted at about 32° and kept until about 45° away, with a margin over the second-best pose, a 0.7 s hold and a 0.6 s gap between switches.
+**What the MPU6050 code does:** full sensor setup at boot (identity check, reset, gyro-PLL clock, 44 Hz low-pass, 100 Hz, ±4 g, readback of the range register) and automatic re-init if the sensor drops off the bus; rejects all-zero / all-ones frames; time-constant low-pass filter; a "still" test so carrying and swinging never count; the pose is the calibrated vector gravity is closest to, accepted at about 32° and kept until about 45° away, with a margin over the second-best pose, a 0.3 s hold and a 0.25 s gap between switches.
 
-### BLE and gestures (planned)
+### BLE and gestures
 
-- Phone connects over BLE and syncs time, date and weekday.
+Time sync works from the phone (see *BLE time sync* below); `spookify_main` applies it in Clock mode. The rest is planned:
+
 - Shows the current song title and artist while music plays.
 - Shows incoming notifications (WhatsApp) as a pop-up on the screen.
 - Swipe over the APDS-9960 for previous/next track and play/pause (works on the fake songs already, see Modes).
@@ -99,7 +100,7 @@ The bot remembers how gravity looks in each of the four poses, so it works howev
 
 ### Wiring
 
-All pins below are ESP32 DevKit GPIO numbers. They match the sketch (`BuddyBot/mimikyu_buddy/mimikyu_buddy.ino`) and the TFT_eSPI `User_Setup.h`.
+All pins below are ESP32 DevKit GPIO numbers. They match the sketch (`BuddyBot/spookify_main/common.h`) and the TFT_eSPI `User_Setup.h`.
 
 **TFT 1.8" (8-pin, SPI)**
 
@@ -180,19 +181,15 @@ A 70 x 100 mm, 2-layer carrier board designed in KiCad 10 is in [`kicad/`](kicad
    - **TFT_eSPI**: a copy is included as `TFT_eSPI.zip` in this repo. Edit its `User_Setup.h` for your 1.8" ST7735 and wiring.
    - **DHT sensor library** (Adafruit), plus *Adafruit Unified Sensor*.
    - **Adafruit APDS9960 Library** (needed by `spookify_main`).
-   - For BLE later: the built-in ESP32 BLE library.
-3. Open `BuddyBot/spookify_main/spookify_main.ino` (all modes in one sketch; the folder holds its `.h` files). The older single-purpose sketches (`home_screen_v1`, `song_testv1`, `mimikyu_buddy`) still work on their own.
+   - BLE: the built-in ESP32 BLE library. If you get "Sketch too big", choose *Tools > Partition Scheme > Huge APP*.
+3. Open `BuddyBot/spookify_main/spookify_main.ino` (all modes in one sketch; the folder holds its `.h` files).
 4. Select the right port, then upload.
 
 ---
 
-## Home screen v1
+## Clock mode
 
-`BuddyBot/home_screen_v1/home_screen_v1.ino` draws the home screen on the 128x160 TFT:
-
-- **Scenery by time of day.** The sky, sun/moon, stars, clouds, sea and grass change smoothly through dawn, morning, afternoon, evening, dusk, night and late night.
-- **Clock** in a big 12-hour pixel font, with **room temperature** (DHT11) at the bottom-left. Humidity and date are not on this screen by design.
-- **The mascot walks around the grass** and its mood follows the time of day:
+Sky, sun/moon, stars, clouds, sea and grass change through the day. It shows a 12-hour clock, temperature, humidity and (after a BLE sync) the date, with Mimikyu walking on the grass:
 
 | Time | Mood | What it does |
 |------|------|--------------|
@@ -202,54 +199,20 @@ A 70 x 100 mm, 2-layer carrier board designed in KiCad 10 is in [`kicad/`](kicad
 | 20:00-23:59 | energetic | fast walk, lots of hops, sparkles |
 | 00:00-04:59 | full sleepy | stays put and sleeps, *zzz* |
 
-- **Touch:** tap = hop + heart. Hold for 1 s = jump to the next time of day (a demo shortcut).
-- **Serial** (115200 baud): send `T0830` to set the time to 08:30.
-- **Time source (v1):** there is no RTC or BLE sync yet. The clock starts at the time the sketch was **compiled**, then runs on `millis()`. Set `TIME_SCALE` to `60` at the top of the sketch to watch a whole day pass in 24 minutes.
-
-![Home screen at different times of day](images/home_screen_v1_times_of_day_preview.png)
-
-*The picture above is rendered on a PC by `tools/host_preview` (no hardware), not a photo of the device.*
-
-To upload: open `BuddyBot/home_screen_v1/home_screen_v1.ino` in Arduino IDE (it needs `home_assets.h` next to it), with TFT_eSPI set up as in *Software setup*.
-The older `BuddyBot/mimikyu_buddy` sketch (touch, shake and heat reactions) is separate and still works on its own.
+Without a sync, the clock starts at the sketch's compile time. Hold touch for 1 s to jump to the next time of day.
 
 ---
 
-## Home screen + BLE time sync (`home_ble_v1`)
+## BLE time sync
 
-A separate sketch (`BuddyBot/home_ble_v1/`) so the main sketch stays untouched. It is the v1 home screen plus Bluetooth: connect a phone and the clock shows the **real time**, with the **date and day** (`thu 24 dec`) above it. A small Bluetooth icon sits at the top right: blinking grey = waiting for a phone, blue = connected.
+Built into Clock mode. A Bluetooth icon at the top right blinks grey while waiting and turns blue when a phone is connected.
 
-How to sync:
-1. Flash `home_ble_v1`. The bot advertises as **Spookify**.
-2. Open `tools/ble_time_sync.html` in Chrome on Android over https (for example by enabling GitHub Pages for this repo and opening `https://<user>.github.io/Spookify/tools/ble_time_sync.html`), tap *Connect and sync*, pick Spookify. iPhone Safari has no Web Bluetooth.
-3. Or use the **nRF Connect** app: connect, open the service `5b8d0001-6e1a-4c3b-9f0e-7a1d2c3b4e5f`, write the characteristic `5b8d0002-6e1a-4c3b-9f0e-7a1d2c3b4e5f` as **text** with your local time as `YYYY-MM-DD HH:MM:SS` (e.g. `2026-12-24 14:10:05`).
-4. Or on the serial monitor: `S2026-12-24 14:10:05`.
+1. Flash `spookify_main`. The bot advertises as **Spookify**.
+2. Open `tools/ble_time_sync.html` in Chrome on Android over https (for example via GitHub Pages), tap *Connect and sync* and pick Spookify. iPhone Safari has no Web Bluetooth.
+3. Or use **nRF Connect**: open service `5b8d0001-6e1a-4c3b-9f0e-7a1d2c3b4e5f` and write your local time as text (`YYYY-MM-DD HH:MM:SS`) to characteristic `5b8d0002-6e1a-4c3b-9f0e-7a1d2c3b4e5f`.
+4. Or set just the time on the serial monitor: `T1410`.
 
-There is no RTC, so the time runs on the ESP32's own timer after the sync and is lost at power-off: sync again after each power-up (until then the clock starts at the compile time and no date is shown). If the upload says "Sketch too big", choose *Tools > Partition Scheme > Huge APP*. Not hardware-tested yet.
-
-## Song test v1 (music screen)
-
-`BuddyBot/song_testv1/song_testv1.ino` is a **separate test sketch** for the music screen, so it can be flashed on its own without touching the home screen. It is landscape (160x128, the TFT is mounted sideways; `TFT_ROTATION` is 1, use 3 if it shows upside-down).
-
-There is no phone link yet, so a small built-in song plays (a beat clock, a lyrics timeline and a short buzzer melody). Everything on screen reacts to that beat:
-
-- **Mimikyu with pink headphones** hops, squashes on the beat and sways side to side (bigger hop on the first beat of each bar). It breathes gently when paused. Music notes float up on the beat.
-- **Equalizer:** 25 bars. The kick moves the low bars, the hi-hat the high ones; white peak caps fall slowly. Bars sink when paused.
-- **Back / play-pause / next** buttons (they flash when pressed), a **progress bar** with elapsed and total time.
-- **Lyrics:** previous line (dim), current line (the sung part turns pink, like karaoke), next line (dim). The lyrics are original placeholder text, two tracks (`neon bay`, `moon walk`).
-
-| Control | Action |
-|---------|--------|
-| Touch: tap | play / pause |
-| Touch: double tap | back (restart, or previous track if less than 3 s in) |
-| Touch: hold 0.8 s | next track |
-| Serial 115200: `n` / `p` / space / `m` | next / back / play-pause / mute the buzzer |
-
-Pins: touch 33, buzzer 25 (the buzzer plays a little melody; set `USE_BUZZER` to 0 at the top of the sketch for silent). It needs `song_assets.h` next to it (generated by `tools/make_music_assets.py`, do not edit by hand) and TFT_eSPI set up as in *Software setup*; no other library.
-
-![Music screen design](images/music_screen_preview_800x640.png)
-
-*The picture is the design (rendered by `tools/make_music_assets.py`), not a photo. Checked on a PC with `tools/host_preview` (compile, beat sync, controls); **not yet run on the real hardware**: frame rate, colours, touch timing and buzzer are untested.*
+There is no RTC, so sync again after each power-up.
 
 ---
 
@@ -257,35 +220,16 @@ Pins: touch 33, buzzer 25 (the buzzer plays a little melody; set `USE_BUZZER` to
 
 ```
 Spookify/
-├── BuddyBot/
-│   ├── spookify_main/
-│   │   ├── spookify_main.ino    # ALL modes: tilt switching (MPU6050), touch, DHT11, APDS-9960 gestures, buzzer
-│   │   ├── common.h             # pins, shared globals, buzzer sequencer, font, toast
-│   │   ├── home_mode.h  music_mode.h  focus_mode.h  buddy_mode.h   # one namespace per mode
-│   │   └── *_assets.h           # generated art (home/song are copies, focus/buddy are new); do not edit by hand
-│   ├── home_ble_v1/
-│   │   ├── home_ble_v1.ino      # home screen + BLE time/date sync (separate test sketch)
-│   │   └── home_assets.h        # same art as home_screen_v1
-│   ├── song_testv1/
-│   │   ├── song_testv1.ino      # music screen test: beat-synced mascot, equalizer, lyrics, controls
-│   │   └── song_assets.h        # generated art (background + mascot with headphones); do not edit by hand
-│   ├── home_screen_v1/
-│   │   ├── home_screen_v1.ino    # home screen: clock, temp, scenery, walking mascot
-│   │   └── home_assets.h         # generated art (land, clouds, mascot); do not edit by hand
-│   └── mimikyu_buddy/
-│       ├── mimikyu_buddy.ino     # earlier sketch: touch, IMU, DHT, buzzer reactions
-│       ├── SpriteAnimator.h      # Mimikyu moods, animations, particles, sounds
-│       └── mimikyu_sprites.h     # sprite data
-├── kicad/                        # PCB: KiCad project, libraries, print PDFs, renders (see kicad/README.md)
-├── images/                       # screen design references and mascot art (see below)
-├── tools/
-│   ├── make_home_assets.py       # builds home_assets.h from a background picture + the mascot PNG
-│   ├── make_music_assets.py      # draws the music screen design PNG and builds song_assets.h
-│   ├── make_focus_screen.py      # draws the Focus Mode design PNG (python3 tools/make_focus_screen.py out.png 7 17 am); `--header` builds focus_assets.h
-│   ├── ble_time_sync.html        # phone page (Web Bluetooth) that sends the phone's time to home_ble_v1
-│   ├── make_buddy_assets.py      # builds buddy_assets.h (77x96 mascot, indexed)
-│   └── host_preview/             # compile + render the sketches on a PC, no hardware (`driver_main` = spookify_main)
-├── TFT_eSPI.zip                  # display library
+├── BuddyBot/spookify_main/
+│   ├── spookify_main.ino    # tilt switching, sensors, serial commands
+│   ├── common.h             # pins, shared globals, buzzer, font, toast
+│   ├── home_mode.h  music_mode.h  focus_mode.h  buddy_mode.h
+│   └── *_assets.h           # generated art, don't edit by hand
+├── kicad/                   # PCB project (see kicad/README.md)
+├── images/                  # screen designs and mascot art
+├── tools/                   # asset generators, BLE sync page, PC host preview
+├── wokwi/                   # simulation project (still points at removed sketches)
+├── TFT_eSPI.zip
 ├── LICENSE
 └── README.md
 ```
@@ -294,10 +238,10 @@ Spookify/
 
 | File | What it is |
 |------|-----------|
-| `images/home_screen_128x160.png` | Home screen design (clock, temperature, mascot on grass). Exact TFT size, the design that home screen v1 follows |
+| `images/home_screen_128x160.png` | Home screen design (clock, temperature, mascot on grass). Exact TFT size, the design Clock mode is based on |
 | `images/home_screen_preview_640x800.png` | Same design at 5x so it's easy to look at |
-| `images/home_screen_v1_times_of_day_preview.png` | PC render of the v1 firmware at six times of day |
-| `images/music_screen_160x128.png` | Music screen design (landscape, exact TFT size): neon city, Mimikyu with pink headphones, controls, progress, lyrics, equalizer. The design `song_testv1` follows |
+| `images/home_screen_v1_times_of_day_preview.png` | PC render of the older v1 home screen at six times of day |
+| `images/music_screen_160x128.png` | Music screen design (landscape, exact TFT size): neon city, Mimikyu with pink headphones, controls, progress, lyrics, equalizer. Used by Music mode |
 | `images/music_screen_preview_800x640.png` | Same design at 5x |
 | `images/focus_screen_160x128.png` | Focus Mode screen design (landscape, exact TFT size): an orange digital clock filling the whole screen: hour panel, minutes panel, am/pm labels with an indicator dot (as in the user's sketch). Used by Focus mode in `spookify_main` |
 | `images/focus_screen_preview_800x640.png` | Same design at 5x |
@@ -312,12 +256,11 @@ The sprite uses 6 flat colors (no soft edges), so it converts cleanly to RGB565 
 ## Roadmap
 
 - [x] Home screen v1: clock, temperature, time-of-day scenery, walking mascot (works on the real device)
-- [x] Song test v1: music screen with beat-synced mascot, equalizer, lyrics, touch controls (written, needs a hardware test)
+- [x] Music screen: beat-synced mascot, equalizer, lyrics, touch controls
 - [ ] Real now-playing data over BLE for the music screen (track, lyrics, progress) instead of the built-in song
-- [x] `spookify_main`: tilt-to-switch (four-pose calibration) Clock / Music / Focus(+Stopwatch) / Buddy, humidity, touch per mode, APDS-9960 swipes on fake songs, talking Desk Buddy (written, PC-simulated, **needs a hardware test**)
-- [ ] Date/day on the home screen
-- [x] BLE time + date sync (`home_ble_v1`, separate sketch; PC-simulated only, needs a hardware test)
-- [ ] Fold BLE time sync into `spookify_main`
+- [x] `spookify_main`: tilt-to-switch (four-pose calibration) Clock / Music / Focus / Buddy, humidity, touch per mode, APDS-9960 swipes on fake songs, talking Desk Buddy (written, PC-simulated, **needs a hardware test**)
+- [x] Date on the home screen (after BLE sync)
+- [x] Fold BLE time sync into `spookify_main`
 - [ ] BLE now-playing display
 - [ ] WhatsApp notification pop-ups
 - [ ] APDS-9960 gestures controlling the real phone player (needs BLE)
@@ -338,4 +281,4 @@ See [LICENSE](LICENSE).
 - Defaults changed after the user's hardware tests on the `chatgpt` branch: Clock and Buddy use TFT rotation 2 (0 was upside-down on the real panel), the buzzer is off (`USE_BUZZER 0` in `common.h`), and one wave over the APDS-9960 triggers at most one action per 0.5 s.
 
 ## Wokwi simulation
-See `wokwi/README.md`: circuit diagram + firmware simulation (ILI9341 stands in for the ST7735, DHT11 simulated as DHT22, touch as a push button). Untested until built once in VS Code.
+See `wokwi/README.md`. It still points at the older sketches, which are no longer in this repo, so it needs updating for `spookify_main` before it will build.

@@ -1,5 +1,5 @@
 // =============================================================================
-//  focus_mode.h - FOCUS mode (bot turned left, landscape): the orange digital clock.
+//  focus_mode.h - FOCUS mode (bot upside-down, landscape): the orange digital countdown.
 //  Two panels = MM : SS. Touch edits four digits before starting a custom countdown.
 //  Touch: single tap = increment digit; double tap = next digit; hold 0.8 s = start / edit.
 //  Labels: "go" lit while running, "zz" lit while paused / stopped. The dot blinks next to the lit one.

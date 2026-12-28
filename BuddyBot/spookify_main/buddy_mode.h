@@ -1,5 +1,5 @@
 // =============================================================================
-//  buddy_mode.h - BUDDY mode (bot upside-down, portrait). Big Mimikyu on the live time-of-day scenery
+//  buddy_mode.h - BUDDY mode (bot right-side-down, portrait design). Big Mimikyu on the live time-of-day scenery
 //  (reuses the home screen's sky / sea / grass) that talks to you with speech bubbles.
 //
 //  What it reacts to                         what it does / says
