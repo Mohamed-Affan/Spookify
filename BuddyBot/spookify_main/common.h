@@ -17,7 +17,8 @@ constexpr uint8_t MPU_ADDR   = 0x68; // MPU6050 on I2C (SDA 21, SCL 22), shared 
 #define IMPORT_LEGACY_CAL 0
 #endif
 #define CAL_NS "spkimu2"
-#define USE_BUZZER 1                 // Enable buzzer output for touch feedback and existing sound effects.
+#define USE_BUZZER 1                 // buzzer hardware on
+#define TOUCH_BEEP_ONLY 1            // 1 = only the touch beep sounds; 0 = all sound effects and the music melody
 // MPU6050 pose detection. The reliable way is the four-pose calibration (serial C0..C3, see README): the bot
 // remembers the gravity vector of each pose, whatever way round the MPU6050 is soldered. Until a pose is
 // calibrated, the NOMINAL axes below are used for it (X points to the right of the screen, Y to the top, when
@@ -93,7 +94,10 @@ static void buzzTone(int f) {
   (void)f;
 #endif
 }
-static void startSeq(const Tone* s) { seq = s; seqIdx = 0; seqNext = 0; }
+static void startSeq(const Tone* s) {
+  if (TOUCH_BEEP_ONLY && s != S_CLICK) return;
+  seq = s; seqIdx = 0; seqNext = 0;
+}
 static void buzzerUpdate(uint32_t now) {
   if (!seq || (int32_t)(now - seqNext) < 0) return;
   if (seq[seqIdx].ms == 0) { buzzTone(0); seq = nullptr; return; }

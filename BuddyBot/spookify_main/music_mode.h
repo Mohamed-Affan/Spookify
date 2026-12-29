@@ -196,7 +196,7 @@ static void frame(uint32_t now, float dt) {
   uint32_t beatNo = (uint32_t)beatPos;
 
 #if USE_BUZZER
-  if (playing && !gMuted) {            // melody: one note per eighth, 60% gate so notes are separated
+  if (!TOUCH_BEEP_ONLY && playing && !gMuted) {            // melody: one note per eighth, 60% gate so notes are separated
     int step = (int)(songMs / (beatMs / 2.0f));
     if (step != lastStep) { lastStep = step; int f = T.melody[step & 15]; if (f) { buzzTone(f); buzzOffAt = now + (uint32_t)(beatMs / 2.0f * 0.6f); } }
   }

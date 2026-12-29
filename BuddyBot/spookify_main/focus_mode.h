@@ -106,7 +106,7 @@ static void setMinutes(int m, uint32_t now) {
   digitsFromSeconds(configuredSeconds);
   resetTimer(); editing = true; selectedDigit = 0;
   snprintf(tbuf, sizeof tbuf, "%d min", m); toast(tbuf, now);
-  Serial.printf("focus length: %d min\\n", m);
+  Serial.printf("focus length: %d min\n", m);
 }
 
 // ---------------------------------------------------------------- touch: single tap edits digit, double tap selects next digit, hold starts/edits
@@ -130,6 +130,7 @@ static void handleTouch(uint32_t now) {
 
 static void enter(uint32_t now) {
   (void)now;
+  if (running || done) return;          // keep a running / finished timer when coming back to this mode
   digitsFromSeconds(configuredSeconds);
   resetTimer(); editing = true; selectedDigit = 0;
 }

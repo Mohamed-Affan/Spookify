@@ -43,7 +43,7 @@ The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` righ
 
 **APDS-9960 (Music mode only):** swipe up = next song, swipe down = back, swipe left or right = play / pause. These can be remapped with the `GESTURE_*` macros in `common.h`, since the sensor's axes are rotated when the bot lies on its side.
 
-**Focus timer:** set MM:SS with touch (it starts at 00:00), or send `F25` on serial, then hold to start. It keeps counting in other modes and alerts when it ends (flashing digits; sound only if `USE_BUZZER` is 1). Hold stops the alert. **Known issue:** coming back to Focus resets a running countdown.
+**Focus timer:** set MM:SS with touch (it starts at 00:00), or send `F25` on serial, then hold to start. It keeps counting in other modes and alerts when it ends (flashing digits; sound only if `TOUCH_BEEP_ONLY` is 0). Hold stops the alert. A running countdown is kept when you come back to Focus.
 
 **Desk Buddy** says built-in lines in a speech bubble:
 
@@ -58,7 +58,7 @@ The table is `POSE_MODE` in `spookify_main.ino`: `C0` upright = Music, `C1` righ
 | Nothing for 45 s / 90 s | sleepy, then asleep (dimmed); a touch or shake wakes it |
 | Time of day, very humid / dry room | occasional chatter |
 
-**Serial monitor (115200, Newline):** `h` help, `T0830` set time, `F30` focus minutes, `M0..M3` force a mode (0 clock, 1 music, 2 focus, 3 buddy), `n` `p` `space` music next/back/play-pause, `m` mute. The buzzer is off by default (`USE_BUZZER 0` in `common.h`).
+**Serial monitor (115200, Newline):** `h` help, `T0830` set time, `F30` focus minutes, `M0..M3` force a mode (0 clock, 1 music, 2 focus, 3 buddy), `n` `p` `space` music next/back/play-pause, `m` mute. The buzzer only beeps on touch by default; set `TOUCH_BEEP_ONLY 0` in `common.h` for all sounds.
 
 **Calibrating the MPU6050 (do this once, it is stored in flash and survives power-off)**
 
